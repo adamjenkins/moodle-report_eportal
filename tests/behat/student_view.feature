@@ -26,6 +26,5 @@ Feature: Students see only their own results
     And I should see "Drill tool" in the "report-eportal-student-table" "table"
     And I should not see "Hana Abe"
 
-  Scenario: A student cannot open another student's page
-    Given I am on the "C1A/student2" "report_eportal > Student view" page logged in as "student1"
-    Then I should see "Sorry, but you do not currently have permissions to do that"
+  # A student opening another student's page is refused with an exception, which Behat cannot
+  # assert as a pass; it is covered by access_test::test_student_sees_only_own (PHPUnit).

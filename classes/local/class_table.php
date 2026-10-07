@@ -53,8 +53,13 @@ class class_table extends \core_table\flexible_table {
      * @param bool $showuuid show the 利用者識別子（UUID） column
      * @param bool $viewfullnames whether the viewer has moodle/site:viewfullnames
      */
-    public function __construct(int $courseid, moodle_url $baseurl, array $reportcolumns, bool $showuuid,
-            bool $viewfullnames) {
+    public function __construct(
+        int $courseid,
+        moodle_url $baseurl,
+        array $reportcolumns,
+        bool $showuuid,
+        bool $viewfullnames
+    ) {
         parent::__construct('report_eportal_class_' . $courseid);
         $this->courseid = $courseid;
         $this->reportcolumns = $reportcolumns;

@@ -46,8 +46,11 @@ final class access_test extends \advanced_testcase {
         $this->assertTrue(has_capability('report/eportal:view', $context, $teacher));
         $this->assertFalse(has_capability('report/eportal:export', $context, $teacher));
         $this->assertTrue(has_capability('report/eportal:export', $context, $editor));
-        $this->assertFalse(has_capability('report/eportal:viewcategory',
-            \context_coursecat::instance($course->category), $editor));
+        $this->assertFalse(has_capability(
+            'report/eportal:viewcategory',
+            \context_coursecat::instance($course->category),
+            $editor
+        ));
     }
 
     /**

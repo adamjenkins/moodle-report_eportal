@@ -64,8 +64,11 @@ $activity = $activities[(int)$cm->instance] ?? null;
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('itemanalysisfor', 'report_eportal', $cm->get_formatted_name()));
 echo groups_print_course_menu($course, $url, true);
-echo html_writer::link(new moodle_url('/report/eportal/index.php', ['id' => $course->id]),
-    get_string('backtoclassview', 'report_eportal'), ['class' => 'd-inline-block mb-3']);
+echo html_writer::link(
+    new moodle_url('/report/eportal/index.php', ['id' => $course->id]),
+    get_string('backtoclassview', 'report_eportal'),
+    ['class' => 'd-inline-block mb-3']
+);
 
 if ($groupid === false) {
     echo $OUTPUT->notification(get_string('nogroupaccess', 'report_eportal'), 'info');

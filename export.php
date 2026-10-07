@@ -47,15 +47,22 @@ if ($groupid === false) {
 }
 
 $exporter = new exporter($course);
-[$columns, $rows] = $exporter->build((int)$USER->id, (int)$groupid, $code,
-    has_capability('moodle/grade:viewhidden', $context));
+[$columns, $rows] = $exporter->build(
+    (int)$USER->id,
+    (int)$groupid,
+    $code,
+    has_capability('moodle/grade:viewhidden', $context)
+);
 
 \report_eportal\event\report_viewed::create([
     'context' => $context,
     'other' => ['view' => 'export'],
 ])->trigger();
 
-$filename = clean_filename(get_string('exportfilename', 'report_eportal', format_string($course->shortname, true,
-    ['context' => $context])));
+$filename = clean_filename(get_string('exportfilename', 'report_eportal', format_string(
+    $course->shortname,
+    true,
+    ['context' => $context]
+)));
 \core\dataformat::download_data($filename, $dataformat, $columns, new ArrayIterator($rows));
 die();

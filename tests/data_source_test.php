@@ -79,8 +79,15 @@ final class data_source_test extends \advanced_testcase {
         require_once($CFG->libdir . '/gradelib.php');
         $this->resetAfterTest();
         [$course, $lti, $teacher, $student1, $student2] = $this->setup_course();
-        grade_update('mod/lti', $course->id, 'mod', 'lti', $lti->id, 0,
-            [$student1->id => (object)['userid' => $student1->id, 'rawgrade' => 80]]);
+        grade_update(
+            'mod/lti',
+            $course->id,
+            'mod',
+            'lti',
+            $lti->id,
+            0,
+            [$student1->id => (object)['userid' => $student1->id, 'rawgrade' => 80]]
+        );
 
         $source = new data_source($course);
         $columns = $source->get_columns((int)$teacher->id);
@@ -111,8 +118,15 @@ final class data_source_test extends \advanced_testcase {
         require_once($CFG->libdir . '/gradelib.php');
         $this->resetAfterTest();
         [$course, $lti, $teacher, $student1] = $this->setup_course();
-        grade_update('mod/lti', $course->id, 'mod', 'lti', $lti->id, 0,
-            [$student1->id => (object)['userid' => $student1->id, 'rawgrade' => 55]]);
+        grade_update(
+            'mod/lti',
+            $course->id,
+            'mod',
+            'lti',
+            $lti->id,
+            0,
+            [$student1->id => (object)['userid' => $student1->id, 'rawgrade' => 55]]
+        );
         $item = \grade_item::fetch(['courseid' => $course->id, 'itemmodule' => 'lti', 'iteminstance' => $lti->id]);
         $item->set_hidden(1);
 
@@ -153,8 +167,10 @@ final class data_source_test extends \advanced_testcase {
         $labels = data_source::get_item_labels($metainfo);
         $this->assertSame('練習問題１', $labels['http://cbt.mexcbt.mext.go.jp/tao.rdf#i1']['title']);
         $this->assertSame(['8350731111000000'], $labels['http://cbt.mexcbt.mext.go.jp/tao.rdf#i1']['codes']);
-        $this->assertSame(get_string('itemnumber', 'report_eportal', 2),
-            $labels['http://cbt.mexcbt.mext.go.jp/tao.rdf#i2']['title']);
+        $this->assertSame(
+            get_string('itemnumber', 'report_eportal', 2),
+            $labels['http://cbt.mexcbt.mext.go.jp/tao.rdf#i2']['title']
+        );
 
         [$label] = data_source::label_for_object('http://cbt.mexcbt.mext.go.jp/tao.rdf#i1?activity=Res_01', $labels);
         $this->assertSame('練習問題１ / Res_01', $label);
@@ -260,7 +276,7 @@ final class data_source_test extends \advanced_testcase {
         $delivery = 'http://cbt.mock.local/tao.rdf#d-item';
         $item = 'http://cbt.mock.local/tao.rdf#i-q1';
         $answered = ['id' => 'http://adlnet.gov/expapi/verbs/answered', 'display' => ['en' => 'answered']];
-        $make = function(int $userid, bool $success, string $time) use ($xgen, $delivery, $item, $answered) {
+        $make = function (int $userid, bool $success, string $time) use ($xgen, $delivery, $item, $answered) {
             $xgen->create_statement([
                 'deliveryid' => $delivery,
                 'verb' => $answered,

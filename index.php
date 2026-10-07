@@ -57,15 +57,23 @@ $columns = $source->get_columns((int)$USER->id, $code);
 $showuuid = get_config('report_eportal', 'showuuid') && data_source::has_identity();
 
 // Build the table first (it needs setup() before the sort order is known).
-$table = new class_table((int)$course->id, $url, $columns, $showuuid,
-    has_capability('moodle/site:viewfullnames', $context));
+$table = new class_table(
+    (int)$course->id,
+    $url,
+    $columns,
+    $showuuid,
+    has_capability('moodle/site:viewfullnames', $context)
+);
 $table->setup();
 $students = $groupid === false ? [] : $source->get_students((int)$groupid, $table->get_user_orderby());
 $results = $source->get_results($columns, array_keys($students), has_capability('moodle/grade:viewhidden', $context));
 ob_start();
 foreach ($students as $student) {
-    $table->add_student($student, $results[(int)$student->id] ?? [],
-        $showuuid ? data_source::get_uuid((int)$student->id) : null);
+    $table->add_student(
+        $student,
+        $results[(int)$student->id] ?? [],
+        $showuuid ? data_source::get_uuid((int)$student->id) : null
+    );
 }
 $table->finish_output();
 $tablehtml = ob_get_clean();
@@ -82,7 +90,7 @@ $templatecontext['hasstudents'] = !empty($students);
 $templatecontext['hascolumns'] = !empty($columns);
 $templatecontext['table'] = $tablehtml;
 
-// 学習指導要領コード filter.
+// Filter by 学習指導要領コード.
 $codes = $source->get_standard_codes();
 if ($codes) {
     $options = array_combine($codes, $codes);

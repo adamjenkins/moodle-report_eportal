@@ -74,8 +74,10 @@ class report_viewed extends \core\event\base {
             return new \moodle_url('/report/eportal/category.php', ['id' => $this->contextinstanceid]);
         }
         if ($view === 'student') {
-            return new \moodle_url('/report/eportal/user.php',
-                ['id' => $this->courseid, 'userid' => $this->relateduserid]);
+            return new \moodle_url(
+                '/report/eportal/user.php',
+                ['id' => $this->courseid, 'userid' => $this->relateduserid]
+            );
         }
         if ($view === 'item' && !empty($this->other['cmid'])) {
             return new \moodle_url('/report/eportal/item.php', ['id' => $this->courseid, 'cmid' => $this->other['cmid']]);

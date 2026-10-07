@@ -44,8 +44,15 @@ final class export_test extends \advanced_testcase {
             'lastname' => '山田', 'firstname' => '太郎',
             'lastnamephonetic' => 'ヤマダ', 'firstnamephonetic' => 'タロウ',
         ]);
-        grade_update('mod/lti', $course->id, 'mod', 'lti', $lti->id, 0,
-            [$student->id => (object)['userid' => $student->id, 'rawgrade' => 72]]);
+        grade_update(
+            'mod/lti',
+            $course->id,
+            'mod',
+            'lti',
+            $lti->id,
+            0,
+            [$student->id => (object)['userid' => $student->id, 'rawgrade' => 72]]
+        );
 
         [$columns, $rows] = (new exporter($course))->build((int)$teacher->id, 0, '', true);
 

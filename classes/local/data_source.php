@@ -148,8 +148,16 @@ class data_source {
     public function get_students(int $groupid = 0, string $orderby = ''): array {
         $namefields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
         $fields = 'u.id, u.idnumber, ' . $namefields;
-        return get_enrolled_users($this->context, 'report/eportal:viewown', $groupid, $fields,
-            $orderby !== '' ? $orderby : null, 0, 0, true);
+        return get_enrolled_users(
+            $this->context,
+            'report/eportal:viewown',
+            $groupid,
+            $fields,
+            $orderby !== '' ? $orderby : null,
+            0,
+            0,
+            true
+        );
     }
 
     /**
@@ -358,8 +366,10 @@ class data_source {
         if (!self::has_xapi() || $deliveryid === '') {
             return [];
         }
-        $records = \tool_eportal_xapi\api::get_statements_for_users([$userid],
-            ['verb' => self::VERB_COMPLETED, 'deliveryid' => $deliveryid]);
+        $records = \tool_eportal_xapi\api::get_statements_for_users(
+            [$userid],
+            ['verb' => self::VERB_COMPLETED, 'deliveryid' => $deliveryid]
+        );
         $out = [];
         foreach ($records as $record) {
             if ((int)$record->userid !== $userid) {

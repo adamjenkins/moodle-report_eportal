@@ -76,7 +76,8 @@ foreach ($columns as $column) {
         'grade' => $cell ? $cell->display : '-',
         'hasbadge' => $cell && $cell->taken !== null,
         'badge' => $cell && $cell->taken !== null ? class_table::render_badge($cell->taken) : '',
-        'date' => $cell && $cell->timemodified ? userdate($cell->timemodified, get_string('strftimedatetimeshort', 'langconfig')) : '',
+        'date' => $cell && $cell->timemodified
+            ? userdate($cell->timemodified, get_string('strftimedatetimeshort', 'langconfig')) : '',
         'history' => [],
     ];
     // Attempt history from the study logs: only when the grade is not hidden from the viewer.

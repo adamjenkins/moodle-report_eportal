@@ -35,12 +35,24 @@
 function report_eportal_extend_navigation_course($navigation, $course, $context) {
     if (has_capability('report/eportal:view', $context)) {
         $url = new moodle_url('/report/eportal/index.php', ['id' => $course->id]);
-        $navigation->add(get_string('pluginname', 'report_eportal'), $url, navigation_node::TYPE_SETTING,
-            null, 'report_eportal', new pix_icon('i/report', ''));
+        $navigation->add(
+            get_string('pluginname', 'report_eportal'),
+            $url,
+            navigation_node::TYPE_SETTING,
+            null,
+            'report_eportal',
+            new pix_icon('i/report', '')
+        );
     } else if (has_capability('report/eportal:viewown', $context)) {
         $url = new moodle_url('/report/eportal/user.php', ['id' => $course->id]);
-        $navigation->add(get_string('myresults', 'report_eportal'), $url, navigation_node::TYPE_SETTING,
-            null, 'report_eportal', new pix_icon('i/report', ''));
+        $navigation->add(
+            get_string('myresults', 'report_eportal'),
+            $url,
+            navigation_node::TYPE_SETTING,
+            null,
+            'report_eportal',
+            new pix_icon('i/report', '')
+        );
     }
 }
 

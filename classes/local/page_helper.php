@@ -47,8 +47,10 @@ class page_helper {
         if ($groupid === false) {
             return 0;
         }
-        if (groups_get_course_groupmode($course) == SEPARATEGROUPS && empty($groupid)
-                && !has_capability('moodle/site:accessallgroups', $context)) {
+        if (
+            groups_get_course_groupmode($course) == SEPARATEGROUPS && empty($groupid)
+                && !has_capability('moodle/site:accessallgroups', $context)
+        ) {
             return false;
         }
         return (int)$groupid;

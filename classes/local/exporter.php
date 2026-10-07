@@ -112,7 +112,7 @@ class exporter {
                 $row['__order'] = $index++;
             }
             unset($row);
-            usort($rows, function(array $a, array $b): int {
+            usort($rows, function (array $a, array $b): int {
                 return [$a['classname'], (int)$a['shussekino'], $a['shussekino'], $a['__order']]
                     <=> [$b['classname'], (int)$b['shussekino'], $b['shussekino'], $b['__order']];
             });
@@ -124,7 +124,7 @@ class exporter {
 
         // Keep every row in header order.
         $keys = array_keys($columns);
-        $rows = array_map(function(array $row) use ($keys): array {
+        $rows = array_map(function (array $row) use ($keys): array {
             $ordered = [];
             foreach ($keys as $key) {
                 $ordered[$key] = $row[$key] ?? '';
