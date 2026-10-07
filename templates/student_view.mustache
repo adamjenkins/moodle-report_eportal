@@ -1,0 +1,111 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_eportal/student_view
+
+    One student's results in a course (student-safe subset).
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * isself - bool, the student is looking at their own page
+    * fullname - the student's name (plain text)
+    * backurl - link back to the class view, teachers only
+    * hasnotices, notices - as in class_view
+    * hasrows - bool
+    * rows - array of {name (formatted HTML), url, type, ismexcbt, grade, hasbadge, badge (HTML), date,
+      hashistory, history: [{date, score}]}
+
+    Example context (json):
+    {
+        "isself": true,
+        "fullname": "山田 太郎",
+        "backurl": null,
+        "hasnotices": false,
+        "notices": [],
+        "hasrows": true,
+        "rows": [
+            {
+                "name": "第1回 数学確認テスト",
+                "url": "https://example.com/mod/mexcbt/view.php?id=5",
+                "type": "MEXCBT",
+                "ismexcbt": true,
+                "grade": "8.00",
+                "hasbadge": true,
+                "badge": "<span class=\"badge text-bg-success\">受検済み</span>",
+                "date": "2026/10/07 10:30",
+                "hashistory": true,
+                "history": [{"date": "2026/10/07 10:30", "score": "8 / 10"}]
+            }
+        ]
+    }
+}}
+<div class="report-eportal report-eportal-studentview">
+    {{#backurl}}
+        <p><a href="{{backurl}}">{{#str}}backtoclassview, report_eportal{{/str}}</a></p>
+    {{/backurl}}
+    {{^isself}}
+        <h3 class="h5">{{fullname}}</h3>
+    {{/isself}}
+    {{#hasnotices}}
+        {{#notices}}
+            <div class="alert alert-info" role="status">{{message}}</div>
+        {{/notices}}
+    {{/hasnotices}}
+    {{^hasrows}}
+        <div class="alert alert-info" role="status">{{#str}}noactivities, report_eportal{{/str}}</div>
+    {{/hasrows}}
+    {{#hasrows}}
+        <div class="table-responsive">
+            <table class="generaltable report-eportal-student" id="report-eportal-student-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}activity{{/str}}</th>
+                        <th scope="col">{{#str}}type, report_eportal{{/str}}</th>
+                        <th scope="col">{{#str}}status, report_eportal{{/str}}</th>
+                        <th scope="col">{{#str}}grade, report_eportal{{/str}}</th>
+                        <th scope="col">{{#str}}lastupdated, report_eportal{{/str}}</th>
+                        <th scope="col">{{#str}}history, report_eportal{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                        <tr>
+                            <th scope="row">{{#url}}<a href="{{url}}">{{{name}}}</a>{{/url}}{{^url}}{{{name}}}{{/url}}</th>
+                            <td>{{type}}</td>
+                            <td>{{#hasbadge}}{{{badge}}}{{/hasbadge}}{{^hasbadge}}-{{/hasbadge}}</td>
+                            <td>{{grade}}</td>
+                            <td>{{date}}</td>
+                            <td>
+                                {{#hashistory}}
+                                    <ul class="list-unstyled mb-0">
+                                        {{#history}}<li>{{date}}: {{score}}</li>{{/history}}
+                                    </ul>
+                                {{/hashistory}}
+                                {{^hashistory}}-{{/hashistory}}
+                            </td>
+                        </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+    {{/hasrows}}
+</div>

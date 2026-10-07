@@ -1,0 +1,9 @@
+.report-eportal-bar {
+    height: 0.5rem;
+    min-width: 6rem;
+    margin-top: 0.25rem;
+}
+
+.report-eportal-class .report-eportal-result .badge {
+    font-weight: normal;
+}
