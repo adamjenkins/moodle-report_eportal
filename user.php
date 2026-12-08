@@ -99,7 +99,9 @@ foreach ($columns as $column) {
     $rows[] = $row;
 }
 
-\report_eportal\event\report_viewed::create([
+// A student looking at their own results is participating; anyone else is teaching.
+$eventclass = $isself ? \report_eportal\event\own_report_viewed::class : \report_eportal\event\report_viewed::class;
+$eventclass::create([
     'context' => $context,
     'relateduserid' => $userid,
     'other' => ['view' => 'student'],
