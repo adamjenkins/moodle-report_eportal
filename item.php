@@ -39,11 +39,8 @@ require_login($course);
 $context = context_course::instance($course->id);
 require_capability('report/eportal:view', $context);
 
-$modinfo = get_fast_modinfo($course);
-$cm = $modinfo->get_cm($cmid);
-if ($cm->modname !== data_source::TYPE_MEXCBT || !$cm->uservisible) {
-    throw new moodle_exception('invalidcoursemodule');
-}
+// Bound to this course: a course module of another course is refused.
+$cm = page_helper::get_mexcbt_cm($course, $cmid);
 
 $url = new moodle_url('/report/eportal/item.php', ['id' => $course->id, 'cmid' => $cm->id]);
 $PAGE->set_url($url);
@@ -86,7 +83,7 @@ if ($groupid === false) {
         echo html_writer::tag('p', s(get_string('itemanalysisstudents', 'report_eportal', $analysis->students)));
         $table = new item_table((int)$cm->id, $url);
         $table->setup();
-        foreach ($analysis->items as $item) {
+        foreach ($table->sort_items($analysis->items) as $item) {
             $table->add_item($item);
         }
         $table->finish_output();

@@ -15,8 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Category view: aggregated figures per course for a school (one category per school,
- * owner decision 7), for school admins and board staff.
+ * Category view: aggregated figures per course for a school (one course category per school),
+ * for school admins and board staff.
  *
  * Only aggregates are shown; a figure over fewer students than the privacy threshold is withheld.
  *
@@ -27,6 +27,7 @@
 
 require(__DIR__ . '/../../config.php');
 
+use report_eportal\local\category_table;
 use report_eportal\local\data_source;
 use report_eportal\local\page_helper;
 
@@ -46,52 +47,40 @@ $PAGE->set_title(get_string('categoryview', 'report_eportal') . moodle_page::TIT
 $PAGE->set_heading($category->get_formatted_name());
 
 $min = page_helper::min_students();
-$table = new html_table();
-$table->id = 'report-eportal-category-table';
-$table->attributes['class'] = 'generaltable report-eportal-category';
-$table->head = [
-    get_string('course'),
-    get_string('classtype', 'report_eportal'),
-    get_string('students', 'report_eportal'),
-    get_string('mexcbtactivities', 'report_eportal'),
-    get_string('ltiactivities', 'report_eportal'),
-    get_string('takenpercent', 'report_eportal'),
-    get_string('averagepercent', 'report_eportal'),
-];
-$table->data = [];
-$withheld = false;
 
-$courses = $category->get_courses(['recursive' => true, 'sort' => ['sortorder' => 1]]);
-foreach ($courses as $courselisting) {
-    $course = get_course($courselisting->id);
-    $coursecontext = context_course::instance($course->id);
-    $source = new data_source($course);
-    $summary = $source->get_course_summary($min);
-    $withheld = $withheld || $summary->withheld || ($summary->takenpercent !== null && $summary->averagepercent === null);
-
-    $name = format_string($course->fullname, true, ['context' => $coursecontext]);
-    if (has_capability('report/eportal:view', $coursecontext)) {
-        $name = html_writer::link(new moodle_url('/report/eportal/index.php', ['id' => $course->id]), $name);
-    }
-    $info = $source->get_course_info();
-    $type = '-';
-    if ($info !== null) {
-        $type = get_string($info->classtype === 'homeroom' ? 'homeroom' : 'subjectclass', 'report_eportal');
-        $subjects = array_values(array_filter(array_map('strval', (array)$info->subjects)));
-        if ($subjects) {
-            $type .= ' (' . s(implode(get_string('listsep', 'langconfig') . ' ', $subjects)) . ')';
-        }
-    }
-    $fmt = fn(?float $v): string => $v === null ? '-' : format_float($v, 1) . '%';
-    $table->data[] = [
-        $name,
-        $type,
-        (int)$summary->students,
-        (int)$summary->mexcbt,
-        (int)$summary->lti,
-        $summary->withheld ? get_string('withheld', 'report_eportal') : $fmt($summary->takenpercent),
-        $summary->withheld ? get_string('withheld', 'report_eportal') : $fmt($summary->averagepercent),
+// The listing's own course records (with cacherev), so no extra query per course.
+$courses = [];
+foreach ($category->get_courses(['recursive' => true, 'sort' => ['sortorder' => 1]]) as $listing) {
+    $courses[] = (object)[
+        'id' => (int)$listing->id,
+        'category' => (int)$listing->category,
+        'shortname' => $listing->shortname,
+        'fullname' => $listing->fullname,
+        'visible' => $listing->visible,
+        'cacherev' => $listing->cacherev,
     ];
+}
+
+$table = new category_table((int)$category->id, $url);
+$table->pagesize(category_table::PERPAGE, count($courses));
+$table->setup();
+$start = (int)$table->get_page_start();
+
+if ($table->sort_needs_figures()) {
+    // Sorting by a figure needs every course's figures.
+    $rows = $table->sort_rows(array_map(fn($course) => category_table::build_row($course, $min), $courses));
+    $rows = array_slice($rows, $start, category_table::PERPAGE);
+} else {
+    // Sorting by name: compute only the courses on this page.
+    $rows = $table->sort_rows(array_map([category_table::class, 'name_row'], $courses));
+    $rows = array_map(
+        fn($row) => category_table::build_row($row->course, $min),
+        array_slice($rows, $start, category_table::PERPAGE)
+    );
+}
+$withheld = false;
+foreach ($rows as $row) {
+    $withheld = $withheld || $row->withheld || $row->averagewithheld;
 }
 
 \report_eportal\event\report_viewed::create([
@@ -102,12 +91,16 @@ foreach ($courses as $courselisting) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('categoryview', 'report_eportal'));
 if (!data_source::has_mexcbt()) {
-    echo $OUTPUT->notification(get_string('nomexcbt', 'report_eportal'), 'info');
+    // Only the MEXCBT figures come from mod_mexcbt; the counts of activities still show.
+    echo $OUTPUT->notification(get_string('nomexcbtcategory', 'report_eportal'), 'info');
 }
-if (!$table->data) {
+if (!$courses) {
     echo $OUTPUT->notification(get_string('nocourses', 'report_eportal'), 'info');
 } else {
-    echo html_writer::table($table);
+    foreach ($rows as $row) {
+        $table->add_course_row($row);
+    }
+    $table->finish_output();
     if ($withheld) {
         echo html_writer::tag('p', s(get_string('withheldexplained', 'report_eportal', $min)), ['class' => 'text-muted']);
     }

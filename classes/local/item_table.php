@@ -45,7 +45,8 @@ class item_table extends \core_table\flexible_table {
             get_string('percentcorrect', 'report_eportal'),
         ]);
         $this->define_baseurl($baseurl);
-        $this->sortable(false);
+        $this->sortable(true, 'item');
+        $this->no_sorting('codes');
         $this->collapsible(false);
         $this->pageable(false);
         $this->column_class('answered', 'text-end');
@@ -53,6 +54,61 @@ class item_table extends \core_table\flexible_table {
         $this->column_class('percent', 'text-end');
         $this->set_attribute('class', 'generaltable report-eportal-items');
         $this->set_attribute('id', 'report-eportal-item-table');
+    }
+
+    /**
+     * Order the items by the table's sort columns. Call after setup().
+     *
+     * Question labels compare in natural order ("Question 2" before "Question 10"); "Correct"
+     * sorts by the number of correct answers; a question with no scored answer has no correct
+     * rate and always comes last. Ties keep the incoming order (by item id).
+     *
+     * @param stdClass[] $items from data_source::get_item_analysis()
+     * @return stdClass[] the same items in display order
+     */
+    public function sort_items(array $items): array {
+        $sort = $this->get_sort_columns();
+        if (!$sort) {
+            return array_values($items);
+        }
+        $items = array_values($items);
+        $position = [];
+        foreach ($items as $index => $item) {
+            $position[spl_object_id($item)] = $index;
+        }
+        usort($items, function (stdClass $a, stdClass $b) use ($sort, $position): int {
+            foreach ($sort as $column => $direction) {
+                switch ($column) {
+                    case 'item':
+                        $cmp = strnatcasecmp((string)$a->label, (string)$b->label);
+                        break;
+                    case 'answered':
+                        $cmp = (int)$a->answered <=> (int)$b->answered;
+                        break;
+                    case 'correct':
+                        $cmp = (int)$a->correct <=> (int)$b->correct;
+                        break;
+                    case 'percent':
+                        if ($a->percent === null || $b->percent === null) {
+                            if ($a->percent === $b->percent) {
+                                $cmp = 0;
+                                break;
+                            }
+                            // No correct rate: last in either direction.
+                            return $a->percent === null ? 1 : -1;
+                        }
+                        $cmp = (float)$a->percent <=> (float)$b->percent;
+                        break;
+                    default:
+                        $cmp = 0;
+                }
+                if ($cmp !== 0) {
+                    return $direction == SORT_DESC ? -$cmp : $cmp;
+                }
+            }
+            return $position[spl_object_id($a)] <=> $position[spl_object_id($b)];
+        });
+        return $items;
     }
 
     /**

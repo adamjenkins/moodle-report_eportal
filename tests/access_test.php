@@ -29,7 +29,7 @@ use report_eportal\local\page_helper;
 #[\PHPUnit\Framework\Attributes\CoversClass(page_helper::class)]
 final class access_test extends \advanced_testcase {
     /**
-     * Default archetype grants match RELATIONS §6.1.
+     * Default archetype grants match db/access.php.
      */
     public function test_default_capabilities(): void {
         $this->resetAfterTest();
@@ -97,6 +97,64 @@ final class access_test extends \advanced_testcase {
         $lonely = $gen->create_and_enrol($course, 'teacher');
         $this->setUser($lonely);
         $this->assertFalse(page_helper::get_allowed_group($course, $context));
+    }
+
+    /**
+     * Ids from another course are refused: a student, a course module and a group of course B
+     * cannot be used on course A's pages.
+     */
+    public function test_cross_course_ids(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $coursea = $gen->create_course(['groupmode' => SEPARATEGROUPS, 'groupmodeforce' => 1]);
+        $courseb = $gen->create_course(['groupmode' => SEPARATEGROUPS, 'groupmodeforce' => 1]);
+        $contexta = \context_course::instance($coursea->id);
+        $teacher = $gen->create_and_enrol($coursea, 'teacher');
+        $editor = $gen->create_and_enrol($coursea, 'editingteacher');
+        $gen->enrol_user($teacher->id, $courseb->id, 'teacher');
+        $studenta = $gen->create_and_enrol($coursea, 'student');
+        $studentb = $gen->create_and_enrol($courseb, 'student');
+        $groupa = $gen->create_group(['courseid' => $coursea->id]);
+        $groupb = $gen->create_group(['courseid' => $courseb->id]);
+        $gen->create_group_member(['groupid' => $groupa->id, 'userid' => $teacher->id]);
+        $gen->create_group_member(['groupid' => $groupa->id, 'userid' => $studenta->id]);
+        $gen->create_group_member(['groupid' => $groupb->id, 'userid' => $teacher->id]);
+        $gen->create_group_member(['groupid' => $groupb->id, 'userid' => $studentb->id]);
+        $ltib = $gen->create_module('lti', ['course' => $courseb->id]);
+        $ltia = $gen->create_module('lti', ['course' => $coursea->id]);
+
+        $this->setUser($teacher);
+        // A student of course B only, even one the teacher teaches there, is not on course A's pages.
+        $this->assertTrue(page_helper::can_view_user($coursea, $contexta, (int)$studenta->id));
+        $this->assertFalse(page_helper::can_view_user($coursea, $contexta, (int)$studentb->id));
+
+        // A group id of course B in the request is ignored on course A.
+        $_GET['group'] = $groupb->id;
+        try {
+            $this->assertSame((int)$groupa->id, page_helper::get_allowed_group($coursea, $contexta));
+            $this->setUser($editor);
+            $this->assertSame(0, page_helper::get_allowed_group($coursea, $contexta));
+        } finally {
+            unset($_GET['group']);
+        }
+
+        // A course module of course B, or one of the wrong type, is refused for course A.
+        $this->setUser($teacher);
+        foreach ([(int)$ltib->cmid, (int)$ltia->cmid] as $cmid) {
+            try {
+                page_helper::get_mexcbt_cm($coursea, $cmid);
+                $this->fail('A course module that is not a MEXCBT activity of course A was accepted.');
+            } catch (\moodle_exception $e) {
+                $this->assertSame('invalidcoursemodule', $e->errorcode);
+            }
+        }
+        if (\report_eportal\local\data_source::has_mexcbt()) {
+            $mexcbtb = $gen->create_module('mexcbt', ['course' => $courseb->id]);
+            $mexcbta = $gen->create_module('mexcbt', ['course' => $coursea->id]);
+            $this->assertSame((int)$mexcbta->cmid, (int)page_helper::get_mexcbt_cm($coursea, (int)$mexcbta->cmid)->id);
+            $this->expectException(\moodle_exception::class);
+            page_helper::get_mexcbt_cm($coursea, (int)$mexcbtb->cmid);
+        }
     }
 
     /**

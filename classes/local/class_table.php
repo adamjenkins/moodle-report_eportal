@@ -25,7 +25,7 @@ use stdClass;
  *
  * A flexible_table with a "fullname" column, so the sort links follow the site's name format,
  * including the phonetic (フリガナ) fields when the format contains them
- * (MOODLE53-LTI-NOTES.md §6; core_table\flexible_table::get_sort_columns()).
+ * (core_table\flexible_table::get_sort_columns()).
  *
  * @package    report_eportal
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -80,9 +80,7 @@ class class_table extends \core_table\flexible_table {
         $this->define_headers($headers);
         $this->define_baseurl($baseurl);
         $this->sortable(true, 'lastname');
-        $this->no_sorting('uuid');
         foreach ($reportcolumns as $column) {
-            $this->no_sorting($column->key);
             $this->column_class($column->key, 'report-eportal-result text-center');
         }
         $this->collapsible(false);
@@ -113,6 +111,70 @@ class class_table extends \core_table\flexible_table {
             $parts[] = 'u.id ASC';
         }
         return implode(', ', $parts);
+    }
+
+    /**
+     * Order the students by the table's sort columns, for the columns SQL cannot sort.
+     *
+     * The query already orders by the name fields. When a result or UUID column is among the
+     * sort columns, the whole order is applied here instead: names compare case-insensitively,
+     * results by grade and UUIDs as text. An empty value (no grade, a hidden grade, no UUID)
+     * always comes last, in either direction. Ties keep the query's order. Call after setup().
+     *
+     * @param stdClass[] $students user records keyed by id, in the query's order
+     * @param array $results [userid][columnkey] => cell from data_source::get_results()
+     * @param array $uuids [userid] => ?string UUID
+     * @return stdClass[] the same records, keyed by id, in display order
+     */
+    public function sort_students(array $students, array $results, array $uuids): array {
+        $namefields = \core_user\fields::get_name_fields();
+        $sort = $this->get_sort_columns();
+        $needsphp = false;
+        foreach (array_keys($sort) as $column) {
+            if (!in_array($column, $namefields, true)) {
+                $needsphp = true;
+            }
+        }
+        if (!$needsphp) {
+            return $students;
+        }
+        $keys = array_keys($students);
+        $position = array_flip($keys);
+        usort($keys, function ($a, $b) use ($students, $results, $uuids, $sort, $namefields, $position): int {
+            foreach ($sort as $column => $direction) {
+                if (in_array($column, $namefields, true)) {
+                    $va = \core_text::strtolower((string)($students[$a]->$column ?? ''));
+                    $vb = \core_text::strtolower((string)($students[$b]->$column ?? ''));
+                    $va = $va === '' ? null : $va;
+                    $vb = $vb === '' ? null : $vb;
+                } else if ($column === 'uuid') {
+                    $va = isset($uuids[$a]) && $uuids[$a] !== '' ? (string)$uuids[$a] : null;
+                    $vb = isset($uuids[$b]) && $uuids[$b] !== '' ? (string)$uuids[$b] : null;
+                } else {
+                    $va = $results[$a][$column]->grade ?? null;
+                    $vb = $results[$b][$column]->grade ?? null;
+                }
+                if ($va === $vb) {
+                    continue;
+                }
+                if ($va === null) {
+                    return 1;
+                }
+                if ($vb === null) {
+                    return -1;
+                }
+                $cmp = is_string($va) ? strcmp($va, $vb) : ($va <=> $vb);
+                if ($cmp !== 0) {
+                    return $direction == SORT_DESC ? -$cmp : $cmp;
+                }
+            }
+            return $position[$a] <=> $position[$b];
+        });
+        $sorted = [];
+        foreach ($keys as $key) {
+            $sorted[$key] = $students[$key];
+        }
+        return $sorted;
     }
 
     /**

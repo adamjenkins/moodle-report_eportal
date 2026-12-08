@@ -82,6 +82,30 @@ class page_helper {
     }
 
     /**
+     * The MEXCBT course module the item analysis was asked for, bound to this course.
+     *
+     * The id is looked up in this course's modinfo only, so a course module of another course,
+     * an activity of another type or one the viewer cannot see is refused.
+     *
+     * @param stdClass $course the course whose report/eportal:view was checked
+     * @param int $cmid the requested course module id
+     * @return \cm_info
+     * @throws \moodle_exception when the id does not name a visible MEXCBT activity of this course
+     */
+    public static function get_mexcbt_cm(stdClass $course, int $cmid): \cm_info {
+        $modinfo = get_fast_modinfo($course);
+        $cms = $modinfo->get_cms();
+        if (!isset($cms[$cmid])) {
+            throw new \moodle_exception('invalidcoursemodule');
+        }
+        $cm = $cms[$cmid];
+        if ($cm->modname !== data_source::TYPE_MEXCBT || !$cm->uservisible) {
+            throw new \moodle_exception('invalidcoursemodule');
+        }
+        return $cm;
+    }
+
+    /**
      * The item-analysis privacy threshold (setting itemanalysisminstudents, at least 1).
      *
      * @return int

@@ -67,12 +67,20 @@ $table = new class_table(
 $table->setup();
 $students = $groupid === false ? [] : $source->get_students((int)$groupid, $table->get_user_orderby());
 $results = $source->get_results($columns, array_keys($students), has_capability('moodle/grade:viewhidden', $context));
+$uuids = [];
+if ($showuuid) {
+    foreach ($students as $student) {
+        $uuids[(int)$student->id] = data_source::get_uuid((int)$student->id);
+    }
+}
+// Result and UUID columns are sorted in PHP; name columns were sorted by the query.
+$students = $table->sort_students($students, $results, $uuids);
 ob_start();
 foreach ($students as $student) {
     $table->add_student(
         $student,
         $results[(int)$student->id] ?? [],
-        $showuuid ? data_source::get_uuid((int)$student->id) : null
+        $uuids[(int)$student->id] ?? null
     );
 }
 $table->finish_output();
