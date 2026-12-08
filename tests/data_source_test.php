@@ -23,7 +23,7 @@ use report_eportal\local\data_source;
  *
  * PHPUnit installs every plugin on disk, so each sibling path runs only when that sibling is
  * present; the "absent" paths are tested through data_source::is_available() with a component
- * that does not exist (RELATIONS §10).
+ * that does not exist.
  *
  * @package    report_eportal
  * @category   test
@@ -145,7 +145,7 @@ final class data_source_test extends \advanced_testcase {
     }
 
     /**
-     * Labels come from getMetaInfo (資料9); interaction ids are appended; unknown items fall back.
+     * Labels come from getMetaInfo (V6 p.70-77); interaction ids are appended; unknown items fall back.
      */
     public function test_item_labels(): void {
         $this->resetAfterTest();

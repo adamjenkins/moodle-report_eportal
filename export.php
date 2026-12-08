@@ -17,8 +17,8 @@
 /**
  * Download the class view (CSV or any enabled data format).
  *
- * The 利用者識別子（UUID） column is included whenever ltisource_eportal is installed
- * (BUILD-BRIEFS §5 Settings: "always in the CSV when exporting is allowed").
+ * The 利用者識別子（UUID） column is included whenever ltisource_eportal is installed: the
+ * showuuid setting governs the screen only, and a download needs report/eportal:export.
  *
  * @package    report_eportal
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
