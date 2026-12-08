@@ -264,6 +264,53 @@ final class data_source_test extends \advanced_testcase {
     }
 
     /**
+     * School averages leave out grade items hidden in the gradebook unless the viewer may see hidden grades.
+     */
+    public function test_course_summary_hidden_grade_items(): void {
+        global $CFG;
+        if (!data_source::has_mexcbt()) {
+            $this->markTestSkipped('mod_mexcbt is not installed.');
+        }
+        require_once($CFG->libdir . '/gradelib.php');
+        $this->resetAfterTest();
+        [$course, , , $student1, $student2] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $mgen = $gen->get_plugin_generator('mod_mexcbt');
+        $shown = $gen->create_module('mexcbt', [
+            'course' => $course->id,
+            'name' => 'Shown check',
+            'deliveryid' => 'http://cbt.mock.local/tao.rdf#d-shown',
+        ]);
+        $hidden = $gen->create_module('mexcbt', [
+            'course' => $course->id,
+            'name' => 'Hidden check',
+            'deliveryid' => 'http://cbt.mock.local/tao.rdf#d-hidden',
+        ]);
+        $mgen->create_score((int)$shown->id, (int)$student1->id, ['scoregiven' => 8, 'scoremaximum' => 10]);
+        $mgen->create_score((int)$shown->id, (int)$student2->id, ['scoregiven' => 6, 'scoremaximum' => 10]);
+        $mgen->create_score((int)$hidden->id, (int)$student1->id, ['scoregiven' => 2, 'scoremaximum' => 10]);
+        $mgen->create_score((int)$hidden->id, (int)$student2->id, ['scoregiven' => 0, 'scoremaximum' => 10]);
+        $item = \grade_item::fetch([
+            'courseid' => $course->id,
+            'itemtype' => 'mod',
+            'itemmodule' => 'mexcbt',
+            'iteminstance' => $hidden->id,
+            'itemnumber' => 0,
+        ]);
+        $this->assertInstanceOf(\grade_item::class, $item);
+        $item->set_hidden(1);
+
+        $source = new data_source($course);
+        // Without moodle/grade:viewhidden: only the shown activity, (80 + 60) / 2.
+        $summary = $source->get_course_summary(1, false);
+        $this->assertEqualsWithDelta(70.0, $summary->averagepercent, 0.01);
+        $this->assertEqualsWithDelta(100.0, $summary->takenpercent, 0.01);
+        // With it: every score, (80 + 60 + 20 + 0) / 4.
+        $summary = $source->get_course_summary(1, true);
+        $this->assertEqualsWithDelta(40.0, $summary->averagepercent, 0.01);
+    }
+
+    /**
      * With tool_eportal_xapi: per-item correct rate, latest answer per student only.
      */
     public function test_item_analysis_with_xapi(): void {

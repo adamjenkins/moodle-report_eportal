@@ -37,7 +37,7 @@ final class export_test extends \advanced_testcase {
         require_once($CFG->libdir . '/gradelib.php');
         $this->resetAfterTest();
         $gen = $this->getDataGenerator();
-        $course = $gen->create_course();
+        $course = $gen->create_course(['summary' => '']);
         $lti = $gen->create_module('lti', ['course' => $course->id, 'name' => 'Drill & practice']);
         $teacher = $gen->create_and_enrol($course, 'editingteacher');
         $student = $gen->create_and_enrol($course, 'student', [
@@ -66,7 +66,34 @@ final class export_test extends \advanced_testcase {
         $this->assertSame('72.00', $row[$key]);
 
         $this->assertSame(data_source::has_identity(), array_key_exists('uuid', $columns));
-        $this->assertArrayNotHasKey($teacher->id, $rows);
+        // The teacher is not a student, so is not exported: only the student's row is there.
+        foreach ($rows as $exported) {
+            $this->assertNotSame($teacher->lastname, $exported['lastname']);
+            $this->assertNotSame($teacher->firstname, $exported['firstname']);
+        }
+        $this->assertSame('山田', $row['lastname']);
+        $this->assertSame('太郎', $row['firstname']);
+    }
+
+    /**
+     * An activity name that looks like a spreadsheet formula is neutralised in the header row.
+     *
+     * Core escapes the data rows of spreadsheet formats but writes the header row as given.
+     */
+    public function test_header_formula_is_escaped(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['summary' => '']);
+        $lti = $gen->create_module('lti', ['course' => $course->id, 'name' => '=1+1']);
+        $teacher = $gen->create_and_enrol($course, 'editingteacher');
+        $gen->create_and_enrol($course, 'student');
+
+        [$columns] = (new exporter($course))->build((int)$teacher->id, 0, '', true);
+
+        $this->assertSame("'=1+1", $columns['lti_' . $lti->cmid]);
+        foreach ($columns as $header) {
+            $this->assertNotContains(substr(ltrim($header), 0, 1), ['=', '+', '-', '@'], $header);
+        }
     }
 
     /**
