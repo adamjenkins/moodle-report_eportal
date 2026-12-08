@@ -132,6 +132,10 @@ class exporter {
             return $ordered;
         }, $rows);
 
+        // Core escapes formula-like values in data rows but writes the header row as given, and
+        // activity names are chosen by teachers: neutralise a leading = + - @ in the headers too.
+        $columns = array_map([\core\dataformat::class, 'escape_spreadsheet_formula'], $columns);
+
         return [$columns, $rows];
     }
 }

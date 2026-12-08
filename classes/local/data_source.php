@@ -28,10 +28,9 @@ require_once($CFG->libdir . '/enrollib.php');
 /**
  * Every read the report makes, with the soft-dependency guards in one place.
  *
- * Contract: dev-docs/gakushu-e-portal/RELATIONS.md §6.1. Sibling plugins are called only through
- * their public API classes and only when the plugin is installed and the class exists; every
- * sibling call has a fallback. This class does NOT check capabilities: the pages do that before
- * they call it (RELATIONS §0 "raw data access only").
+ * Sibling plugins of the 学習eポータル suite are called only through their public API classes and
+ * only when the plugin is installed and the class exists; every sibling call has a fallback. This
+ * class reads raw data and does NOT check capabilities: the pages do that before they call it.
  *
  * @package    report_eportal
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -41,7 +40,7 @@ class data_source {
     /** @var string[] MEXCBT activityProgress values that count as "taken" (受検済み). */
     public const TAKEN_STATUSES = ['Submitted', 'Completed'];
 
-    /** @var string xAPI verb IRI for a completed test (資料8, spec-samples/v6-appx8_p148-149). */
+    /** @var string xAPI verb IRI for a completed test (相互運用標準モデル V6 資料8, p.148-149). */
     public const VERB_COMPLETED = 'http://adlnet.gov/expapi/verbs/completed';
 
     /** @var string Column type: a MEXCBT activity. */
@@ -163,7 +162,7 @@ class data_source {
     /**
      * MEXCBT activities in the course, from mod_mexcbt's API. Empty when mod_mexcbt is absent.
      *
-     * @return stdClass[] keyed by mexcbt id; see RELATIONS §4.6 for the fields
+     * @return stdClass[] keyed by mexcbt id; fields as \mod_mexcbt\api::get_activities_in_course() returns them
      */
     public function get_mexcbt_activities(): array {
         if ($this->mexcbtcache !== null) {
@@ -391,7 +390,7 @@ class data_source {
      * Per-item correct rates for one delivery, from `answered` study-log statements.
      *
      * Only each student's latest answer to an item counts. Items are labelled from the
-     * question metadata (getMetaInfo, 資料9) when it has been fetched.
+     * question metadata (MEXCBT getMetaInfo, V6 p.70-77) when it has been fetched.
      *
      * @param string $deliveryid
      * @param int[] $userids the students in scope
@@ -453,7 +452,7 @@ class data_source {
     }
 
     /**
-     * Item labels and codes from a decoded getMetaInfo response (資料9).
+     * Item labels and codes from a decoded getMetaInfo response (V6 p.70-77).
      *
      * @param array|null $metainfo
      * @return array [item_id => ['title' => string, 'codes' => string[]]]
@@ -487,7 +486,7 @@ class data_source {
      * Label and codes for a statement object id.
      *
      * Item statements use the item id; interaction statements append "?activity=<interaction id>"
-     * (資料8 type 2, spec-samples/v6-appx8_p152-154).
+     * (V6 資料8 type 2, p.152-154).
      *
      * @param string $objectid
      * @param array $labels from get_item_labels()
@@ -519,10 +518,15 @@ class data_source {
     /**
      * Aggregated figures for one course, for the category view. No per-student data.
      *
+     * The average leaves out scores whose grade item, or whose grade, is hidden in the gradebook,
+     * unless the viewer may see hidden grades in this course. The taken rate is not a grade and
+     * counts every MEXCBT activity.
+     *
      * @param int $minstudents privacy threshold below which averages are withheld
+     * @param bool $canviewhidden whether the viewer has moodle/grade:viewhidden in this course
      * @return stdClass{students: int, mexcbt: int, lti: int, takenpercent: ?float, averagepercent: ?float, withheld: bool}
      */
-    public function get_course_summary(int $minstudents): stdClass {
+    public function get_course_summary(int $minstudents, bool $canviewhidden = false): stdClass {
         $students = $this->get_students();
         $userids = array_keys($students);
         $modinfo = get_fast_modinfo($this->course, -1);
@@ -548,9 +552,26 @@ class data_source {
         $scoredusers = [];
         foreach ($this->get_mexcbt_activities() as $activity) {
             $expected += count($userids);
+            $itemhidden = false;
+            $hiddenusers = [];
+            if (!$canviewhidden) {
+                $grades = grade_get_grades($this->course->id, 'mod', self::TYPE_MEXCBT, (int)$activity->id, $userids);
+                $item = $grades->items[0] ?? null;
+                if ($item) {
+                    $itemhidden = !empty($item->hidden);
+                    foreach ($item->grades as $userid => $grade) {
+                        if (!empty($grade->hidden)) {
+                            $hiddenusers[(int)$userid] = true;
+                        }
+                    }
+                }
+            }
             foreach (\mod_mexcbt\api::get_results((int)$activity->id, $userids) as $userid => $result) {
                 if (in_array((string)$result->activityprogress, self::TAKEN_STATUSES, true)) {
                     $taken++;
+                }
+                if ($itemhidden || isset($hiddenusers[(int)$userid])) {
+                    continue;
                 }
                 if ($result->scoregiven !== null && !empty($result->scoremaximum)) {
                     $percentsum += 100 * (float)$result->scoregiven / (float)$result->scoremaximum;
