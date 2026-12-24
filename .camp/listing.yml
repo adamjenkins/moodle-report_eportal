@@ -1,0 +1,34 @@
+# camp listing manifest — descriptive content for your plugin's page.
+# Edit freely and commit; camp ingests this file at each tagged release.
+# Schema: https://camp-registry.org/schema/listing.schema.json
+name: report_eportal
+summary: 'Results report for a Moodle site acting as a Japanese 学習eポータル (learning e-portal), showing MEXCBT and external tool results per class, student, question and school.'
+description: |
+  A course report for Moodle sites used as a 学習eポータル (learning e-portal) in
+  Japanese schools, under the 相互運用標準モデル Ver. 6.00 (ICT CONNECT 21). A
+  学習eポータル is the front door pupils and teachers sign in to, which opens the
+  national online test system MEXCBT and other learning tools. This report shows
+  MEXCBT and external tool (LTI) results in one place: class results filtered by
+  学習指導要領コード (curriculum guideline code) and group, each pupil's own page
+  with attempt history, per-question correct rates, and aggregate school results
+  per course category. Question analysis and school figures are withheld below a
+  minimum number of students. It stores no personal data. All other suite plugins
+  are optional. ALPHA: built and tested only against a mock MEXCBT and mock LRS,
+  not yet used with the real MEXCBT. Moodle 5.3 only.
+labels:
+  # Required disclosure labels — pick all that apply (RFC §4.7):
+  #   fully-free | freemium | paid-service | external-account
+  #   donation-supported | commercial-support-available
+  - fully-free
+screenshots:
+  - path: .camp/screenshots/01-class-view.png
+    caption: 'Class results: each pupil''s grade and taken status for three MEXCBT tests and an external tool drill.'
+  - path: .camp/screenshots/03-question-analysis.png
+    caption: 'Question analysis: the correct rate of each question of a MEXCBT test, with its curriculum guideline code.'
+  - path: .camp/screenshots/04-my-results.png
+    caption: 'A pupil''s own page: status, grade and last update of each activity, with the attempt history of a retaken test.'
+  - path: .camp/screenshots/05-school-view.png
+    caption: 'School results: taken rate and average score per class, withheld for a club with only three pupils.'
+links:
+  docs: https://github.com/adamjenkins/moodle-report_eportal#readme
+  issues: https://github.com/adamjenkins/moodle-report_eportal/issues

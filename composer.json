@@ -1,0 +1,10 @@
+{
+    "name": "adamjenkins/moodle-report_eportal",
+    "description": "Learning e-portal results report for Moodle 5.3: MEXCBT and external tool results by class, student, question and school",
+    "type": "moodle-report",
+    "require": {
+        "moodle/moodle": "^5.3",
+        "moodle/composer-installer": "^1.0"
+    },
+    "license": "GPL-3.0-or-later"
+}
