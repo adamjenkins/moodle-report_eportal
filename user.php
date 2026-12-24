@@ -29,6 +29,7 @@ require(__DIR__ . '/../../config.php');
 
 use report_eportal\local\data_source;
 use report_eportal\local\page_helper;
+use report_eportal\local\student_table;
 
 $id = required_param('id', PARAM_INT);
 $userid = optional_param('userid', 0, PARAM_INT);
@@ -67,18 +68,7 @@ $rows = [];
 foreach ($columns as $column) {
     $cell = $results[$column->key] ?? null;
     $cm = $modinfo->get_cm($column->cmid);
-    $row = [
-        'name' => $column->name,
-        'url' => $cm->uservisible && $cm->url ? $cm->url->out(false) : null,
-        'ismexcbt' => $column->type === data_source::TYPE_MEXCBT,
-        'type' => get_string('type_' . $column->type, 'report_eportal'),
-        'grade' => $cell ? $cell->display : '-',
-        'hasbadge' => $cell && $cell->taken !== null,
-        'taken' => $cell && $cell->taken,
-        'date' => $cell && $cell->timemodified
-            ? userdate($cell->timemodified, get_string('strftimedatetimeshort', 'langconfig')) : '',
-        'history' => [],
-    ];
+    $attempts = [];
     // Attempt history from the study logs: only when the grade is not hidden from the viewer.
     if ($column->type === data_source::TYPE_MEXCBT && !empty($column->deliveryid) && !($cell && $cell->hidden)) {
         foreach (data_source::get_attempt_history($userid, (string)$column->deliveryid) as $attempt) {
@@ -88,14 +78,13 @@ foreach ($columns as $column) {
             } else if ($attempt->scorescaled !== null) {
                 $score = format_float(100 * $attempt->scorescaled, 1) . '%';
             }
-            $row['history'][] = [
+            $attempts[] = [
                 'date' => userdate($attempt->timestamp, get_string('strftimedatetimeshort', 'langconfig')),
                 'score' => $score,
             ];
         }
     }
-    $row['hashistory'] = !empty($row['history']);
-    $rows[] = $row;
+    $rows[] = student_table::build_row($column, $cell, $cm->uservisible ? $cm->url : null, $attempts);
 }
 
 // A student looking at their own results is participating; anyone else is teaching.
@@ -110,8 +99,8 @@ $templatecontext = page_helper::common_context($source);
 $templatecontext += [
     'isself' => $isself,
     'fullname' => fullname($user, has_capability('moodle/site:viewfullnames', $context)),
-    'rows' => $rows,
     'hasrows' => !empty($rows),
+    'table' => $rows ? (new student_table((int)$course->id, $url))->render_rows($rows) : '',
     'backurl' => has_capability('report/eportal:view', $context)
         ? (new moodle_url('/report/eportal/index.php', ['id' => $course->id]))->out(false) : null,
 ];

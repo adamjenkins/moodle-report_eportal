@@ -40,6 +40,9 @@ class data_source {
     /** @var string[] MEXCBT activityProgress values that count as "taken" (受検済み). */
     public const TAKEN_STATUSES = ['Submitted', 'Completed'];
 
+    /** @var string[] MEXCBT activityProgress values of a test the student has opened but not handed in (受検中). */
+    public const INPROGRESS_STATUSES = ['Started', 'InProgress'];
+
     /** @var string xAPI verb IRI for a completed test (相互運用標準モデル V6 資料8, p.148-149). */
     public const VERB_COMPLETED = 'http://adlnet.gov/expapi/verbs/completed';
 
@@ -252,7 +255,8 @@ class data_source {
      * @param int[] $userids users to read
      * @param bool $canviewhidden whether the viewer may see hidden grades
      * @return array [userid][columnkey] => stdClass{grade: ?float, display: string, hidden: bool,
-     *     status: ?string, taken: ?bool, timemodified: ?int, scoregiven: ?float, scoremaximum: ?float}
+     *     status: ?string, taken: ?bool, inprogress: bool, timemodified: ?int, scoregiven: ?float,
+     *     scoremaximum: ?float}; timemodified is the last MEXCBT result, or for LTI when the grade was given
      */
     public function get_results(array $columns, array $userids, bool $canviewhidden): array {
         $results = [];
@@ -278,6 +282,7 @@ class data_source {
                     'hidden' => false,
                     'status' => null,
                     'taken' => null,
+                    'inprogress' => false,
                     'timemodified' => null,
                     'scoregiven' => null,
                     'scoremaximum' => null,
@@ -291,6 +296,10 @@ class data_source {
                     } else if ($grade->grade !== null && $grade->grade !== false) {
                         $cell->grade = (float)$grade->grade;
                         $cell->display = (string)$grade->str_grade;
+                        // Never for a hidden grade: its date would show that a grade exists.
+                        if ($column->type === self::TYPE_LTI && !empty($grade->dategraded)) {
+                            $cell->timemodified = (int)$grade->dategraded;
+                        }
                     }
                 }
                 if ($column->type === self::TYPE_MEXCBT && $hasmexcbt) {
@@ -299,6 +308,7 @@ class data_source {
                         $result = $progress[$userid];
                         $cell->status = $result->activityprogress !== null ? (string)$result->activityprogress : null;
                         $cell->taken = in_array($cell->status, self::TAKEN_STATUSES, true);
+                        $cell->inprogress = in_array($cell->status, self::INPROGRESS_STATUSES, true);
                         $cell->timemodified = $result->timemodified !== null ? (int)$result->timemodified : null;
                         if (!$cell->hidden) {
                             $cell->scoregiven = $result->scoregiven !== null ? (float)$result->scoregiven : null;

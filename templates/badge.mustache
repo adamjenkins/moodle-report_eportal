@@ -17,7 +17,7 @@
 {{!
     @template report_eportal/badge
 
-    A taken / not-taken (受検済み / 未受検) badge for one MEXCBT result.
+    A taken / in-progress / not-taken (受検済み / 受検中 / 未受検) badge for one MEXCBT result.
 
     Classes required for JS:
     * none
@@ -27,10 +27,12 @@
 
     Context variables required for this template:
     * taken - bool, whether the student has taken the test
+    * inprogress - bool, whether the student has started the test but not handed it in; used only when taken is false
 
     Example context (json):
     {
-        "taken": true
+        "taken": false,
+        "inprogress": true
     }
 }}
-<span class="badge {{#taken}}text-bg-success{{/taken}}{{^taken}}text-bg-secondary{{/taken}}">{{#taken}}{{#cleanstr}}status_taken, report_eportal{{/cleanstr}}{{/taken}}{{^taken}}{{#cleanstr}}status_nottaken, report_eportal{{/cleanstr}}{{/taken}}</span>
+<span class="badge {{#taken}}text-bg-success{{/taken}}{{^taken}}{{#inprogress}}text-bg-info{{/inprogress}}{{^inprogress}}text-bg-secondary{{/inprogress}}{{/taken}}">{{#taken}}{{#cleanstr}}status_taken, report_eportal{{/cleanstr}}{{/taken}}{{^taken}}{{#inprogress}}{{#cleanstr}}status_inprogress, report_eportal{{/cleanstr}}{{/inprogress}}{{^inprogress}}{{#cleanstr}}status_nottaken, report_eportal{{/cleanstr}}{{/inprogress}}{{/taken}}</span>

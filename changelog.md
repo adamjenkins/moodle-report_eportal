@@ -12,6 +12,11 @@ First alpha release, for Moodle 5.3.
 
 ### Added
 
+- A student's own page: the table can be sorted by activity, type, status, grade and last update; empty and hidden
+  grades sort last. It opens in course order. Each attempt shows its date and its score apart, and "Last updated" shows
+  the date an external tool's grade was given (never for a hidden grade).
+- A MEXCBT test that a student has started but not handed in is shown as "In progress". It does not count as taken in
+  the school view.
 - Class view: students × MEXCBT and external tool (LTI) activities, with a
   curriculum guideline code (学習指導要領コード) filter and group support.
 - Student view: a student's own results and attempt history (student-safe subset).

@@ -76,6 +76,32 @@ final class export_test extends \advanced_testcase {
     }
 
     /**
+     * The status column says "In progress" for a MEXCBT test that was started but not handed in.
+     */
+    public function test_status_in_progress(): void {
+        if (!data_source::has_mexcbt()) {
+            $this->markTestSkipped('mod_mexcbt is not installed.');
+        }
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['summary' => '']);
+        $mexcbt = $gen->create_module('mexcbt', ['course' => $course->id, 'name' => 'Maths check']);
+        $teacher = $gen->create_and_enrol($course, 'editingteacher');
+        $student = $gen->create_and_enrol($course, 'student');
+        $gen->get_plugin_generator('mod_mexcbt')->create_score((int)$mexcbt->id, (int)$student->id, [
+            'activityprogress' => 'InProgress',
+            'gradingprogress' => 'NotReady',
+            'scoregiven' => null,
+            'scoremaximum' => null,
+        ]);
+
+        [, $rows] = (new exporter($course))->build((int)$teacher->id, 0, '', true);
+
+        $this->assertCount(1, $rows);
+        $this->assertSame('In progress', $rows[0]['mexcbt_' . $mexcbt->cmid . '_status']);
+    }
+
+    /**
      * An activity name that looks like a spreadsheet formula is neutralised in the header row.
      *
      * Core escapes the data rows of spreadsheet formats but writes the header row as given.

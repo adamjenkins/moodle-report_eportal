@@ -20,6 +20,7 @@ use moodle_url;
 use report_eportal\local\category_table;
 use report_eportal\local\class_table;
 use report_eportal\local\item_table;
+use report_eportal\local\student_table;
 
 /**
  * Sorting of the report tables: every data column sorts both ways, empty values last.
@@ -32,6 +33,7 @@ use report_eportal\local\item_table;
 #[\PHPUnit\Framework\Attributes\CoversClass(class_table::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(item_table::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(category_table::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(student_table::class)]
 final class table_sort_test extends \advanced_testcase {
     /**
      * Ids of the given records, in order.
@@ -178,5 +180,82 @@ final class table_sort_test extends \advanced_testcase {
         $this->assertSame(0, $row->mexcbt);
         $this->assertNull($row->taken);
         $this->assertNull($row->average);
+    }
+
+    /**
+     * A student page row for the tests below.
+     *
+     * @param string $name formatted activity name
+     * @param string $type column type
+     * @param array $cell cell fields that differ from an empty cell
+     * @param array $attempts
+     * @return \stdClass
+     */
+    private function student_row(string $name, string $type, array $cell, array $attempts = []): \stdClass {
+        return student_table::build_row(
+            (object)['key' => $type . '_1', 'type' => $type, 'name' => $name],
+            (object)($cell + ['grade' => null, 'display' => '-', 'taken' => null, 'inprogress' => false, 'timemodified' => null]),
+            null,
+            $attempts
+        );
+    }
+
+    /**
+     * The student page keeps course order until a column is chosen; every data column sorts, empty values last.
+     */
+    public function test_student_table_sort(): void {
+        $this->resetAfterTest();
+        $rows = [
+            $this->student_row('Test 10', 'mexcbt', ['grade' => 9.0, 'taken' => true, 'timemodified' => 300]),
+            $this->student_row('Test 2', 'mexcbt', ['taken' => false]),
+            $this->student_row('Drill', 'lti', ['grade' => 80.0, 'timemodified' => 100]),
+            $this->student_row('Test 1', 'mexcbt', ['taken' => false, 'inprogress' => true, 'timemodified' => 200]),
+        ];
+        $sort = function (?string $sortby, int $order = SORT_ASC) use ($rows): array {
+            $table = new student_table(2, new moodle_url('/report/eportal/user.php', ['id' => 2, 'userid' => 3]));
+            $table->set_sortdata($sortby === null ? [] : [['sortby' => $sortby, 'sortorder' => $order]]);
+            $table->setup();
+            return $this->ids($table->sort_rows($rows), 'name');
+        };
+
+        $this->assertSame(['Test 10', 'Test 2', 'Drill', 'Test 1'], $sort(null));
+        $this->assertSame(['Drill', 'Test 1', 'Test 2', 'Test 10'], $sort('activity'));
+        $this->assertSame(['Test 10', 'Test 2', 'Test 1', 'Drill'], $sort('activity', SORT_DESC));
+        $this->assertSame(['Drill', 'Test 10', 'Test 2', 'Test 1'], $sort('type'));
+        $this->assertSame(['Test 2', 'Test 1', 'Test 10', 'Drill'], $sort('status'));
+        $this->assertSame(['Test 10', 'Test 1', 'Test 2', 'Drill'], $sort('status', SORT_DESC));
+        // As numbers: 9 before 80.
+        $this->assertSame(['Test 10', 'Drill', 'Test 2', 'Test 1'], $sort('grade'));
+        $this->assertSame(['Drill', 'Test 10', 'Test 2', 'Test 1'], $sort('grade', SORT_DESC));
+        $this->assertSame(['Drill', 'Test 1', 'Test 10', 'Test 2'], $sort('lastupdated'));
+        $this->assertSame(['Test 10', 'Test 1', 'Drill', 'Test 2'], $sort('lastupdated', SORT_DESC));
+        // The attempt history is not sortable: the request is ignored.
+        $this->assertSame(['Test 10', 'Test 2', 'Drill', 'Test 1'], $sort('history'));
+    }
+
+    /**
+     * The student page table: badges for MEXCBT only, no empty cell, attempts listed, names not escaped twice.
+     */
+    public function test_student_table_html(): void {
+        $this->resetAfterTest();
+        $attempts = [['date' => '24/12/26, 14:30', 'score' => '8 / 10']];
+        $table = new student_table(2, new moodle_url('/report/eportal/user.php', ['id' => 2, 'userid' => 3]));
+        $html = $table->render_rows([
+            $this->student_row('Sums &amp; more', 'mexcbt', ['taken' => false]),
+            $this->student_row('Kanji', 'mexcbt', ['taken' => false, 'inprogress' => true], $attempts),
+            $this->student_row('Drill', 'lti', []),
+        ]);
+        $this->assertStringNotContainsString('[[', $html);
+        $this->assertStringContainsString('id="report-eportal-student-table"', $html);
+        $this->assertStringContainsString('Sums &amp; more', $html);
+        $this->assertStringNotContainsString('&amp;amp;', $html);
+        $this->assertSame(1, substr_count($html, '>Not taken</span>'));
+        $this->assertSame(1, substr_count($html, '>In progress</span>'));
+        $this->assertStringContainsString('Score: 8 / 10', $html);
+        // Core pads a short page with blank rows; no cell of a real row may be blank.
+        $rows = preg_replace('~<tr class="emptyrow".*?</tr>~s', '', $html);
+        $this->assertDoesNotMatchRegularExpression('~<td[^>]*>\s*</td>~', $rows);
+        $this->assertStringContainsString('data-sortby="lastupdated"', $html);
+        $this->assertStringNotContainsString('data-sortby="history"', $html);
     }
 }

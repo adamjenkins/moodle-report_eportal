@@ -4,7 +4,8 @@
 
 - Class view: students × MEXCBT and external tool (LTI) activities, with a
   curriculum guideline code (学習指導要領コード) filter and group support.
-- Student view: a student's own results and attempt history (student-safe subset).
+- Student view: a student's own results and attempt history (student-safe subset), in a table that can be sorted.
+- A MEXCBT test that was started but not handed in is shown as "In progress".
 - Question analysis per MEXCBT delivery from `answered` study logs, with a privacy
   threshold (`itemanalysisminstudents`).
 - School (category) view with aggregated figures only.

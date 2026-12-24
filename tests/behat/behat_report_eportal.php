@@ -56,4 +56,49 @@ class behat_report_eportal extends behat_base {
                 throw new Exception("Unrecognised report_eportal page type '{$type}'.");
         }
     }
+
+    /**
+     * Give a student a grade in an external tool activity, as the tool itself would.
+     *
+     * @Given :username has the grade :grade in the external tool :name
+     * @param string $username
+     * @param string $grade grade out of 100
+     * @param string $name activity name
+     */
+    public function user_has_the_grade_in_the_external_tool(string $username, string $grade, string $name): void {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/gradelib.php');
+        $userid = $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $lti = $DB->get_record('lti', ['name' => $name], '*', MUST_EXIST);
+        grade_update('mod/lti', $lti->course, 'mod', 'lti', $lti->id, 0, (object)[
+            'userid' => $userid,
+            'rawgrade' => (float)$grade,
+        ]);
+    }
+
+    /**
+     * Store the study log of one finished attempt at a MEXCBT delivery (needs tool_eportal_xapi).
+     *
+     * @Given :username finished the MEXCBT delivery :deliveryid at :timestamp with :raw out of :max
+     * @param string $username
+     * @param string $deliveryid
+     * @param string $timestamp ISO 8601 with a time zone
+     * @param string $raw
+     * @param string $max
+     */
+    public function user_finished_the_mexcbt_delivery(
+        string $username,
+        string $deliveryid,
+        string $timestamp,
+        string $raw,
+        string $max
+    ): void {
+        global $DB;
+        $userid = (int)$DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        testing_util::get_data_generator()->get_plugin_generator('tool_eportal_xapi')->create_statement([
+            'deliveryid' => $deliveryid,
+            'result' => ['score' => ['raw' => (float)$raw, 'max' => (float)$max, 'scaled' => (float)$raw / (float)$max]],
+            'timestamp' => $timestamp,
+        ], $userid);
+    }
 }

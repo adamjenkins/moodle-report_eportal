@@ -62,9 +62,11 @@ on it for real student data yet.
 
 - **Class results** (`/report/eportal/index.php?id=<course>`): students × MEXCBT and external
   tool activities, with a 学習指導要領コード filter and groups. Every column sorts both ways;
-  empty and hidden grades sort last.
+  empty and hidden grades sort last. A MEXCBT test is *Not taken*, *In progress* (started but not
+  handed in) or *Taken*; only *Taken* counts in the school view's taken rate.
 - **My results / student results** (`user.php`): students see only their own page. Hidden
-  grades stay hidden.
+  grades stay hidden. Sortable by activity, type, status, grade and last update. For an external
+  tool, *Last updated* is the date its grade was given.
 - **Question analysis** (`item.php`): % correct per question from `answered` study logs, shown
   only when at least *Minimum students for analysis* students answered. Sortable by question,
   answers, correct answers and correct rate.
@@ -178,9 +180,11 @@ Moodle サイト向けのコースレポートです。MEXCBT と外部ツール
 
 - **クラスの結果一覧**（`/report/eportal/index.php?id=<コース>`）：児童生徒 × MEXCBT・外部ツール
   活動の一覧。学習指導要領コードとグループで絞り込めます。すべての列で昇順・降順に並べ替え
-  でき、評点のないもの・非表示の評点は最後に並びます。
+  でき、評点のないもの・非表示の評点は最後に並びます。MEXCBT の状況は「未受検」「受検中」（開始した
+  が未提出）「受検済み」のいずれかで、学校別の受検率に数えるのは「受検済み」だけです。
 - **自分の結果／児童生徒の結果**（`user.php`）：児童生徒は自分のページだけを閲覧できます。
-  非表示の評点は表示されません。
+  非表示の評点は表示されません。活動・種類・状況・評点・最終更新で並べ替えできます。外部ツールの
+  「最終更新」は評点が付いた日時です。
 - **問題別の正答率**（`item.php`）：`answered` のスタディ・ログによる問題ごとの正答率。
   「集計に必要な最少人数」以上が解答したときだけ表示します。問題・解答数・正答数・正答率で
   並べ替えできます。

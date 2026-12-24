@@ -30,9 +30,8 @@
     * fullname - the student's name (plain text)
     * backurl - link back to the class view, teachers only
     * hasnotices, notices - as in class_view
-    * hasrows - bool
-    * rows - array of {name (formatted HTML), url, type, ismexcbt, grade, hasbadge, taken (bool), date,
-      hashistory, history: [{date, score}]}
+    * hasrows - bool, whether there is any activity to show
+    * table - HTML of the student_table (a flexible_table)
 
     Example context (json):
     {
@@ -42,20 +41,7 @@
         "hasnotices": false,
         "notices": [],
         "hasrows": true,
-        "rows": [
-            {
-                "name": "第1回 数学確認テスト",
-                "url": "https://example.com/mod/mexcbt/view.php?id=5",
-                "type": "MEXCBT",
-                "ismexcbt": true,
-                "grade": "8.00",
-                "hasbadge": true,
-                "taken": true,
-                "date": "2026/10/07 10:30",
-                "hashistory": true,
-                "history": [{"date": "2026/10/07 10:30", "score": "8 / 10"}]
-            }
-        ]
+        "table": "<table class=\"generaltable\"><tr><td>第1回 数学確認テスト</td><td>8.00</td></tr></table>"
     }
 }}
 <div class="report-eportal report-eportal-studentview">
@@ -74,38 +60,6 @@
         <div class="alert alert-info" role="status">{{#str}}noactivities, report_eportal{{/str}}</div>
     {{/hasrows}}
     {{#hasrows}}
-        <div class="table-responsive">
-            <table class="generaltable report-eportal-student" id="report-eportal-student-table">
-                <thead>
-                    <tr>
-                        <th scope="col">{{#str}}activity{{/str}}</th>
-                        <th scope="col">{{#str}}type, report_eportal{{/str}}</th>
-                        <th scope="col">{{#str}}status, report_eportal{{/str}}</th>
-                        <th scope="col">{{#str}}grade, report_eportal{{/str}}</th>
-                        <th scope="col">{{#str}}lastupdated, report_eportal{{/str}}</th>
-                        <th scope="col">{{#str}}history, report_eportal{{/str}}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{#rows}}
-                        <tr>
-                            <th scope="row">{{#url}}<a href="{{url}}">{{{name}}}</a>{{/url}}{{^url}}{{{name}}}{{/url}}</th>
-                            <td>{{type}}</td>
-                            <td>{{#hasbadge}}{{> report_eportal/badge}}{{/hasbadge}}{{^hasbadge}}-{{/hasbadge}}</td>
-                            <td>{{grade}}</td>
-                            <td>{{date}}</td>
-                            <td>
-                                {{#hashistory}}
-                                    <ul class="list-unstyled mb-0">
-                                        {{#history}}<li>{{date}}: {{score}}</li>{{/history}}
-                                    </ul>
-                                {{/hashistory}}
-                                {{^hashistory}}-{{/hashistory}}
-                            </td>
-                        </tr>
-                    {{/rows}}
-                </tbody>
-            </table>
-        </div>
+        {{{table}}}
     {{/hasrows}}
 </div>

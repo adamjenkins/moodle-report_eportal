@@ -41,7 +41,7 @@ final class templates_test extends \advanced_testcase {
     }
 
     /**
-     * The badge shows taken and not taken.
+     * The badge shows taken, in progress and not taken.
      */
     public function test_badge(): void {
         $this->assertStringContainsString('text-bg-success', $this->render('badge', ['taken' => true]));
@@ -49,6 +49,10 @@ final class templates_test extends \advanced_testcase {
         $html = $this->render('badge', ['taken' => false]);
         $this->assertStringContainsString('text-bg-secondary', $html);
         $this->assertStringContainsString('>Not taken</span>', $html);
+        $html = $this->render('badge', ['taken' => false, 'inprogress' => true]);
+        $this->assertStringContainsString('text-bg-info', $html);
+        $this->assertStringContainsString('>In progress</span>', $html);
+        $this->assertStringNotContainsString('Not taken', $html);
     }
 
     /**
@@ -115,30 +119,40 @@ final class templates_test extends \advanced_testcase {
     }
 
     /**
-     * The student view prints the badge partial for MEXCBT rows only.
+     * The student view prints the table, or a notice when there is nothing to show.
      */
-    public function test_student_view_badge(): void {
-        $row = [
-            'name' => 'Check',
-            'url' => null,
-            'type' => 'MEXCBT',
-            'ismexcbt' => true,
-            'grade' => '8.00',
-            'hasbadge' => true,
-            'taken' => false,
-            'date' => '',
-            'history' => [],
-            'hashistory' => false,
-        ];
-        $html = $this->render('student_view', [
-            'isself' => true,
-            'fullname' => 'Taro Yamada',
-            'backurl' => null,
+    public function test_student_view(): void {
+        $base = [
+            'isself' => false,
+            'fullname' => 'Taro & Yamada',
+            'backurl' => 'https://example.com/report/eportal/index.php?id=2',
             'notices' => [],
             'hasnotices' => false,
             'hasrows' => true,
-            'rows' => [$row, ['hasbadge' => false, 'taken' => false, 'type' => 'External tool'] + $row],
-        ]);
-        $this->assertSame(1, substr_count($html, '>Not taken</span>'));
+            'table' => '<table id="t"></table>',
+        ];
+        $html = $this->render('student_view', $base);
+        $this->assertStringContainsString('<table id="t"></table>', $html);
+        $this->assertStringContainsString('Taro &amp; Yamada', $html);
+        $this->assertStringContainsString('Back to the class view', $html);
+
+        $html = $this->render('student_view', ['isself' => true, 'hasrows' => false, 'table' => ''] + $base);
+        $this->assertStringContainsString('There are no MEXCBT or external tool activities to show.', $html);
+        $this->assertStringNotContainsString('<table', $html);
+        $this->assertStringNotContainsString('Yamada', $html);
+    }
+
+    /**
+     * An attempt's score is labelled and kept apart from its date.
+     */
+    public function test_attempts(): void {
+        $html = $this->render('attempts', ['attempts' => [
+            ['date' => '24/12/26, 14:30', 'score' => '8 / 10'],
+            ['date' => '17/12/26, 10:05', 'score' => '-'],
+        ]]);
+        $this->assertSame(2, substr_count($html, '<li>'));
+        $this->assertStringContainsString('>24/12/26, 14:30</span>', $html);
+        $this->assertStringContainsString('>Score: 8 / 10</strong>', $html);
+        $this->assertStringNotContainsString('14:30: 8 / 10', $html);
     }
 }

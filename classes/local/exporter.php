@@ -108,7 +108,11 @@ class exporter {
                 if (array_key_exists($column->key . '_status', $columns)) {
                     $status = '';
                     if ($cell && $cell->taken !== null) {
-                        $status = get_string($cell->taken ? 'status_taken' : 'status_nottaken', 'report_eportal');
+                        $status = get_string(match (true) {
+                            $cell->taken => 'status_taken',
+                            $cell->inprogress => 'status_inprogress',
+                            default => 'status_nottaken',
+                        }, 'report_eportal');
                     }
                     $row[$column->key . '_status'] = $status;
                 }

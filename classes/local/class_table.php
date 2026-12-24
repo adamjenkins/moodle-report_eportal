@@ -197,7 +197,7 @@ class class_table extends \core_table\flexible_table {
     }
 
     /**
-     * HTML for one result cell: the grade, plus a 受検済み/未受検 badge for MEXCBT.
+     * HTML for one result cell: the grade, plus a 受検済み/受検中/未受検 badge for MEXCBT.
      *
      * @param stdClass $column report column
      * @param stdClass|null $cell result cell
@@ -209,19 +209,23 @@ class class_table extends \core_table\flexible_table {
         }
         $html = html_writer::span(s($cell->display), 'report-eportal-grade');
         if ($column->type === data_source::TYPE_MEXCBT && $cell->taken !== null) {
-            $html .= ' ' . self::render_badge($cell->taken);
+            $html .= ' ' . self::render_badge($cell->taken, !empty($cell->inprogress));
         }
         return $html;
     }
 
     /**
-     * A taken / not-taken badge.
+     * A taken / in-progress / not-taken badge.
      *
      * @param bool $taken
+     * @param bool $inprogress started but not handed in (ignored when taken)
      * @return string HTML of the report_eportal/badge template
      */
-    public static function render_badge(bool $taken): string {
+    public static function render_badge(bool $taken, bool $inprogress = false): string {
         global $OUTPUT;
-        return $OUTPUT->render_from_template('report_eportal/badge', ['taken' => $taken]);
+        return $OUTPUT->render_from_template('report_eportal/badge', [
+            'taken' => $taken,
+            'inprogress' => !$taken && $inprogress,
+        ]);
     }
 }

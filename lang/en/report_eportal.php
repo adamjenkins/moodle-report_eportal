@@ -26,6 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['allcodes'] = 'All curriculum guideline codes';
 $string['answered'] = 'Answered';
+$string['attemptscore'] = 'Score: {$a}';
 $string['averagepercent'] = 'Average score';
 $string['backtoclassview'] = 'Back to the class view';
 $string['cachedef_coursesummary'] = 'School view figures per course';
@@ -77,6 +78,7 @@ $string['shussekino'] = 'Attendance number';
 $string['standardcodefilter'] = 'Curriculum guideline code';
 $string['standardcodes'] = 'Curriculum guideline codes';
 $string['status'] = 'Status';
+$string['status_inprogress'] = 'In progress';
 $string['status_nottaken'] = 'Not taken';
 $string['status_taken'] = 'Taken';
 $string['statuscolumn'] = '{$a} (status)';

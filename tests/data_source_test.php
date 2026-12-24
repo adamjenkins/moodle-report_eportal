@@ -16,6 +16,7 @@
 
 namespace report_eportal;
 
+use report_eportal\local\class_table;
 use report_eportal\local\data_source;
 
 /**
@@ -145,6 +146,40 @@ final class data_source_test extends \advanced_testcase {
     }
 
     /**
+     * An external tool's last update is the date its grade was given; a hidden grade's date is not shown.
+     */
+    public function test_lti_last_updated(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/gradelib.php');
+        $this->resetAfterTest();
+        [$course, $lti, $teacher, $student1, $student2] = $this->setup_course();
+        $graded = 1790000000;
+        grade_update(
+            'mod/lti',
+            $course->id,
+            'mod',
+            'lti',
+            $lti->id,
+            0,
+            [$student1->id => (object)['userid' => $student1->id, 'rawgrade' => 55, 'dategraded' => $graded]]
+        );
+
+        $source = new data_source($course);
+        $columns = $source->get_columns((int)$teacher->id);
+        $key = array_key_first($columns);
+        $results = $source->get_results($columns, [$student1->id, $student2->id], false);
+        $this->assertSame($graded, $results[$student1->id][$key]->timemodified);
+        $this->assertNull($results[$student2->id][$key]->timemodified);
+
+        $item = \grade_item::fetch(['courseid' => $course->id, 'itemmodule' => 'lti', 'iteminstance' => $lti->id]);
+        $item->set_hidden(1);
+        $masked = $source->get_results($columns, [$student1->id], false)[$student1->id][$key];
+        $this->assertNull($masked->timemodified);
+        $shown = $source->get_results($columns, [$student1->id], true)[$student1->id][$key];
+        $this->assertSame($graded, $shown->timemodified);
+    }
+
+    /**
      * Labels come from getMetaInfo (V6 p.70-77); interaction ids are appended; unknown items fall back.
      */
     public function test_item_labels(): void {
@@ -261,6 +296,54 @@ final class data_source_test extends \advanced_testcase {
         $this->assertSame(1, $summary->lti);
         $this->assertEqualsWithDelta(25.0, $summary->takenpercent, 0.01); // 1 of 4.
         $this->assertEqualsWithDelta(80.0, $summary->averagepercent, 0.01);
+    }
+
+    /**
+     * A MEXCBT test the student has started but not handed in is "In progress", not "Not taken".
+     *
+     * @param string $progress activityProgress sent by MEXCBT
+     * @param string $expected the badge text
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('progress_provider')]
+    public function test_progress_badge(string $progress, string $expected): void {
+        if (!data_source::has_mexcbt()) {
+            $this->markTestSkipped('mod_mexcbt is not installed.');
+        }
+        $this->resetAfterTest();
+        [$course, , $teacher, $student1] = $this->setup_course();
+        $gen = $this->getDataGenerator();
+        $mexcbt = $gen->create_module('mexcbt', ['course' => $course->id, 'name' => 'Maths check']);
+        $gen->get_plugin_generator('mod_mexcbt')->create_score((int)$mexcbt->id, (int)$student1->id, [
+            'activityprogress' => $progress,
+            'gradingprogress' => 'NotReady',
+            'scoregiven' => null,
+            'scoremaximum' => null,
+        ]);
+
+        $source = new data_source($course);
+        $columns = $source->get_columns((int)$teacher->id);
+        $key = 'mexcbt_' . $mexcbt->cmid;
+        $cell = $source->get_results($columns, [$student1->id], false)[$student1->id][$key];
+        $html = class_table::render_cell($columns[$key], $cell);
+        $this->assertStringContainsString('>' . $expected . '</span>', $html);
+        // Only a test that was handed in counts as taken in the school view: 0 or 1 of 2 students.
+        $summary = $source->get_course_summary(1);
+        $this->assertEqualsWithDelta($expected === 'Taken' ? 50.0 : 0.0, $summary->takenpercent, 0.01);
+    }
+
+    /**
+     * Every activityProgress value with its badge.
+     *
+     * @return array[]
+     */
+    public static function progress_provider(): array {
+        return [
+            'Initialized' => ['Initialized', 'Not taken'],
+            'Started' => ['Started', 'In progress'],
+            'InProgress' => ['InProgress', 'In progress'],
+            'Submitted' => ['Submitted', 'Taken'],
+            'Completed' => ['Completed', 'Taken'],
+        ];
     }
 
     /**
