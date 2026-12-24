@@ -218,12 +218,10 @@ class class_table extends \core_table\flexible_table {
      * A taken / not-taken badge.
      *
      * @param bool $taken
-     * @return string HTML
+     * @return string HTML of the report_eportal/badge template
      */
     public static function render_badge(bool $taken): string {
-        if ($taken) {
-            return html_writer::span(s(get_string('status_taken', 'report_eportal')), 'badge text-bg-success');
-        }
-        return html_writer::span(s(get_string('status_nottaken', 'report_eportal')), 'badge text-bg-secondary');
+        global $OUTPUT;
+        return $OUTPUT->render_from_template('report_eportal/badge', ['taken' => $taken]);
     }
 }

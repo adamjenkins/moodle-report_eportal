@@ -97,6 +97,36 @@ final class export_test extends \advanced_testcase {
     }
 
     /**
+     * For the HTML (and PDF) data formats, names and activity names are escaped; CSV keeps plain values.
+     *
+     * Core's HTML and PDF writers print headers and cells as HTML without escaping them.
+     */
+    public function test_html_export_escapes_names(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['summary' => '']);
+        $lti = $gen->create_module('lti', ['course' => $course->id, 'name' => 'Q & A']);
+        $teacher = $gen->create_and_enrol($course, 'editingteacher');
+        $student = $gen->create_and_enrol($course, 'student', ['firstname' => 'Theo &amp;']);
+        // Set directly: creating a user cleans tags out of the name, but stored names can hold them.
+        $DB->set_field('user', 'lastname', 'Tom & <b>Jerry</b>', ['id' => $student->id]);
+        $key = 'lti_' . $lti->cmid;
+
+        [$columns, $rows] = (new exporter($course))->build((int)$teacher->id, 0, '', true, 'html');
+        $this->assertSame('Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;', $rows[0]['lastname']);
+        $this->assertSame('Theo &amp;amp;', $rows[0]['firstname']);
+        $this->assertSame('Q &amp; A', $columns[$key]);
+        foreach ($rows[0] as $cell) {
+            $this->assertStringNotContainsString('<', $cell);
+        }
+
+        [$columns, $rows] = (new exporter($course))->build((int)$teacher->id, 0, '', true, 'csv');
+        $this->assertSame('Tom & <b>Jerry</b>', $rows[0]['lastname']);
+        $this->assertSame('Q & A', $columns[$key]);
+    }
+
+    /**
      * The UUID column carries the identity layer's value when it is installed.
      */
     public function test_build_with_identity(): void {

@@ -29,7 +29,6 @@ use report_eportal\local\data_source;
 use report_eportal\local\page_helper;
 
 $id = required_param('id', PARAM_INT);
-$code = optional_param('code', '', PARAM_ALPHANUMEXT);
 
 $course = get_course($id);
 require_login($course);
@@ -40,6 +39,10 @@ if (!has_capability('report/eportal:view', $context)) {
     require_capability('report/eportal:viewown', $context);
     redirect(new moodle_url('/report/eportal/user.php', ['id' => $course->id]));
 }
+
+$source = new data_source($course);
+// Read as text and accepted only when the course lists the code (codes are free strings).
+$code = page_helper::get_code_param($source);
 
 $url = new moodle_url('/report/eportal/index.php', ['id' => $course->id]);
 if ($code !== '') {
@@ -52,7 +55,6 @@ $PAGE->set_heading(format_string($course->fullname));
 
 $groupid = page_helper::get_allowed_group($course, $context);
 
-$source = new data_source($course);
 $columns = $source->get_columns((int)$USER->id, $code);
 $showuuid = get_config('report_eportal', 'showuuid') && data_source::has_identity();
 
@@ -98,20 +100,8 @@ $templatecontext['hasstudents'] = !empty($students);
 $templatecontext['hascolumns'] = !empty($columns);
 $templatecontext['table'] = $tablehtml;
 
-// Filter by 学習指導要領コード.
-$codes = $source->get_standard_codes();
-if ($codes) {
-    $options = array_combine($codes, $codes);
-    $templatecontext['codefilter'] = $OUTPUT->single_select(
-        new moodle_url('/report/eportal/index.php', ['id' => $course->id]),
-        'code',
-        $options,
-        $code,
-        ['' => get_string('allcodes', 'report_eportal')],
-        'report-eportal-codefilter',
-        ['label' => get_string('standardcodefilter', 'report_eportal')]
-    );
-}
+// Filter by 学習指導要領コード (labels escaped: core prints them as HTML).
+$templatecontext['codefilter'] = page_helper::code_filter($OUTPUT, $source, $code);
 
 // Item analysis links (need both mod_mexcbt and tool_eportal_xapi).
 $templatecontext['itemlinks'] = [];

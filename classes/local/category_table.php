@@ -111,14 +111,13 @@ class category_table extends \core_table\flexible_table {
     public static function build_row(stdClass $course, int $min): stdClass {
         $row = self::name_row($course);
         $context = context_course::instance($course->id);
-        $source = new data_source($course);
-        $summary = $source->get_course_summary($min, has_capability('moodle/grade:viewhidden', $context));
-        $info = $source->get_course_info();
-        if ($info !== null) {
-            $type = get_string($info->classtype === 'homeroom' ? 'homeroom' : 'subjectclass', 'report_eportal');
-            $subjects = array_values(array_filter(array_map('strval', (array)$info->subjects)));
-            if ($subjects) {
-                $type .= ' (' . implode(get_string('listsep', 'langconfig') . ' ', $subjects) . ')';
+        // From the course summary cache when possible (the figures, not the names, which follow the viewer).
+        $figures = summary_cache::get($course, $min, has_capability('moodle/grade:viewhidden', $context));
+        $summary = $figures->summary;
+        if ($figures->classtype !== null) {
+            $type = get_string($figures->classtype === 'homeroom' ? 'homeroom' : 'subjectclass', 'report_eportal');
+            if ($figures->subjects) {
+                $type .= ' (' . implode(get_string('listsep', 'langconfig') . ' ', $figures->subjects) . ')';
             }
             $row->classtype = $type;
         }

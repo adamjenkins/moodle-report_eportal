@@ -27,7 +27,6 @@
 
 require(__DIR__ . '/../../config.php');
 
-use report_eportal\local\class_table;
 use report_eportal\local\data_source;
 use report_eportal\local\page_helper;
 
@@ -75,7 +74,7 @@ foreach ($columns as $column) {
         'type' => get_string('type_' . $column->type, 'report_eportal'),
         'grade' => $cell ? $cell->display : '-',
         'hasbadge' => $cell && $cell->taken !== null,
-        'badge' => $cell && $cell->taken !== null ? class_table::render_badge($cell->taken) : '',
+        'taken' => $cell && $cell->taken,
         'date' => $cell && $cell->timemodified
             ? userdate($cell->timemodified, get_string('strftimedatetimeshort', 'langconfig')) : '',
         'history' => [],

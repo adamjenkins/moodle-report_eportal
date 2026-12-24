@@ -106,6 +106,64 @@ class page_helper {
     }
 
     /**
+     * The 学習指導要領コード filter value from the request, or '' for none.
+     *
+     * The codes are free strings from mod_mexcbt (a dot, a space or kanji are possible), so the
+     * parameter is read as text and accepted only when it is one of the codes the course lists.
+     *
+     * @param data_source $source the course's data source
+     * @return string a code listed by data_source::get_standard_codes(), or ''
+     */
+    public static function get_code_param(data_source $source): string {
+        return self::validate_code($source, (string)optional_param('code', '', PARAM_TEXT));
+    }
+
+    /**
+     * Accept a 学習指導要領コード only when the course lists it (an allowlist).
+     *
+     * @param data_source $source the course's data source
+     * @param string $code the requested code
+     * @return string the code, or '' when it is empty or not one of the course's codes
+     */
+    public static function validate_code(data_source $source, string $code): string {
+        if ($code === '' || !in_array($code, $source->get_standard_codes(), true)) {
+            return '';
+        }
+        return $code;
+    }
+
+    /**
+     * The 学習指導要領コード filter menu for the class view, or null when the course has no codes.
+     *
+     * Core's single_select prints option labels as HTML ({{{name}}} in single_select.mustache), and
+     * the codes are free strings from MEXCBT or a backup file, so every label is escaped here.
+     *
+     * @param \core\output\core_renderer $output renderer
+     * @param data_source $source the course's data source
+     * @param string $selected the selected code, '' for none
+     * @return string|null HTML of the single select
+     */
+    public static function code_filter(\core\output\core_renderer $output, data_source $source, string $selected): ?string {
+        $codes = $source->get_standard_codes();
+        if (!$codes) {
+            return null;
+        }
+        $options = [];
+        foreach ($codes as $code) {
+            $options[$code] = s($code);
+        }
+        return $output->single_select(
+            new \moodle_url('/report/eportal/index.php', ['id' => $source->get_course()->id]),
+            'code',
+            $options,
+            $selected,
+            ['' => s(get_string('allcodes', 'report_eportal'))],
+            'report-eportal-codefilter',
+            ['label' => get_string('standardcodefilter', 'report_eportal')]
+        );
+    }
+
+    /**
      * The item-analysis privacy threshold (setting itemanalysisminstudents, at least 1).
      *
      * @return int

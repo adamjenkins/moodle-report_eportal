@@ -71,6 +71,10 @@ on it for real student data yet.
 - **School results** (`category.php?id=<category>`): aggregates only, withheld below the same
   threshold; sortable and paged (50 courses per page). Averages leave out grade items and
   grades hidden in the gradebook unless the viewer has `moodle/grade:viewhidden` in that course.
+  Each course's figures are cached (cache definition *School view figures per course*). They are
+  refreshed when the course's grades, enrolments, role assignments, activities or MEXCBT results
+  change, and otherwise at most 10 minutes later (for example after a permission override or a
+  OneRoster class type change).
 - **Download**: the class view as CSV, Excel or any enabled data format. The CSV format is UTF-8
   without a byte order mark; for Excel choose *Microsoft Excel (.xlsx)*.
 

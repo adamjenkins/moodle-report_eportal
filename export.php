@@ -27,12 +27,12 @@
 
 require(__DIR__ . '/../../config.php');
 
+use report_eportal\local\data_source;
 use report_eportal\local\exporter;
 use report_eportal\local\page_helper;
 
 $id = required_param('id', PARAM_INT);
 $dataformat = required_param('dataformat', PARAM_ALPHA);
-$code = optional_param('code', '', PARAM_ALPHANUMEXT);
 
 $course = get_course($id);
 require_login($course);
@@ -46,12 +46,17 @@ if ($groupid === false) {
     throw new moodle_exception('nogroupaccess', 'report_eportal');
 }
 
+// Read as text and accepted only when the course lists the code (codes are free strings).
+$code = page_helper::get_code_param(new data_source($course));
+
 $exporter = new exporter($course);
 [$columns, $rows] = $exporter->build(
     (int)$USER->id,
     (int)$groupid,
     $code,
-    has_capability('moodle/grade:viewhidden', $context)
+    has_capability('moodle/grade:viewhidden', $context),
+    // Names and activity names are escaped for the formats that print cells as HTML (HTML, PDF).
+    $dataformat
 );
 
 \report_eportal\event\report_viewed::create([

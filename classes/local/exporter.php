@@ -47,13 +47,24 @@ class exporter {
      * name fields, then per activity its grade, and for MEXCBT also its status. Rows are ordered
      * by class and attendance number when those are known, otherwise by name.
      *
+     * Core's HTML and PDF writers print headers and cells as HTML without escaping them, while
+     * student names, roster class names and activity names are plain text. For a data format that
+     * prints HTML, every header and cell is therefore escaped here.
+     *
      * @param int $viewerid the exporting user (activity visibility)
      * @param int $groupid 0 = everyone
      * @param string $code 学習指導要領コード filter, '' for none
      * @param bool $canviewhidden whether hidden grades are included
+     * @param string $dataformat data format plugin the export is for (csv, html, pdf ...), '' for plain values
      * @return array [string[] column headers keyed by column id, array[] rows]
      */
-    public function build(int $viewerid, int $groupid, string $code, bool $canviewhidden): array {
+    public function build(
+        int $viewerid,
+        int $groupid,
+        string $code,
+        bool $canviewhidden,
+        string $dataformat = ''
+    ): array {
         $hasidentity = data_source::has_identity();
         $columns = [];
         if ($hasidentity) {
@@ -135,6 +146,12 @@ class exporter {
         // Core escapes formula-like values in data rows but writes the header row as given, and
         // activity names are chosen by teachers: neutralise a leading = + - @ in the headers too.
         $columns = array_map([\core\dataformat::class, 'escape_spreadsheet_formula'], $columns);
+
+        if ($dataformat !== '' && \core\dataformat::get_format_instance($dataformat)->supports_html()) {
+            $escape = fn($value): string => s((string)$value);
+            $columns = array_map($escape, $columns);
+            $rows = array_map(fn(array $row): array => array_map($escape, $row), $rows);
+        }
 
         return [$columns, $rows];
     }

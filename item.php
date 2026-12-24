@@ -58,36 +58,45 @@ $activity = $activities[(int)$cm->instance] ?? null;
     'other' => ['view' => 'item', 'cmid' => (int)$cm->id],
 ])->trigger();
 
-echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('itemanalysisfor', 'report_eportal', $cm->get_formatted_name()));
-echo groups_print_course_menu($course, $url, true);
-echo html_writer::link(
-    new moodle_url('/report/eportal/index.php', ['id' => $course->id]),
-    get_string('backtoclassview', 'report_eportal'),
-    ['class' => 'd-inline-block mb-3']
-);
-
+$notices = [];
+$tablehtml = '';
+$analysedstudents = 0;
 if ($groupid === false) {
-    echo $OUTPUT->notification(get_string('nogroupaccess', 'report_eportal'), 'info');
+    $notices[] = get_string('nogroupaccess', 'report_eportal');
 } else if (!data_source::has_xapi() || $activity === null || empty($activity->deliveryid)) {
-    echo $OUTPUT->notification(get_string('itemanalysisunavailable', 'report_eportal'), 'info');
+    $notices[] = get_string('itemanalysisunavailable', 'report_eportal');
 } else {
     $students = $source->get_students((int)$groupid);
     $analysis = data_source::get_item_analysis((string)$activity->deliveryid, array_keys($students));
     $min = page_helper::min_students();
     if ($analysis->students < $min) {
-        echo $OUTPUT->notification(get_string('itemanalysistoofew', 'report_eportal', $min), 'info');
+        $notices[] = get_string('itemanalysistoofew', 'report_eportal', $min);
     } else if (!$analysis->items) {
-        echo $OUTPUT->notification(get_string('noanswers', 'report_eportal'), 'info');
+        $notices[] = get_string('noanswers', 'report_eportal');
     } else {
-        echo html_writer::tag('p', s(get_string('itemanalysisstudents', 'report_eportal', $analysis->students)));
+        $analysedstudents = (int)$analysis->students;
         $table = new item_table((int)$cm->id, $url);
         $table->setup();
+        ob_start();
         foreach ($table->sort_items($analysis->items) as $item) {
             $table->add_item($item);
         }
         $table->finish_output();
+        $tablehtml = ob_get_clean();
     }
 }
 
+$templatecontext = [
+    'groupselector' => groups_print_course_menu($course, $url, true),
+    'backurl' => (new moodle_url('/report/eportal/index.php', ['id' => $course->id]))->out(false),
+    'notices' => array_map(fn(string $message): array => ['message' => $message], $notices),
+    'hasnotices' => !empty($notices),
+    'hastable' => $tablehtml !== '',
+    'students' => $analysedstudents,
+    'table' => $tablehtml,
+];
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(get_string('itemanalysisfor', 'report_eportal', $cm->get_formatted_name()));
+echo $OUTPUT->render_from_template('report_eportal/item_view', $templatecontext);
 echo $OUTPUT->footer();

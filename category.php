@@ -88,21 +88,26 @@ foreach ($rows as $row) {
     'other' => ['view' => 'category'],
 ])->trigger();
 
-echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('categoryview', 'report_eportal'));
-if (!data_source::has_mexcbt()) {
-    // Only the MEXCBT figures come from mod_mexcbt; the counts of activities still show.
-    echo $OUTPUT->notification(get_string('nomexcbtcategory', 'report_eportal'), 'info');
-}
-if (!$courses) {
-    echo $OUTPUT->notification(get_string('nocourses', 'report_eportal'), 'info');
-} else {
+$tablehtml = '';
+if ($courses) {
+    ob_start();
     foreach ($rows as $row) {
         $table->add_course_row($row);
     }
     $table->finish_output();
-    if ($withheld) {
-        echo html_writer::tag('p', s(get_string('withheldexplained', 'report_eportal', $min)), ['class' => 'text-muted']);
-    }
+    $tablehtml = ob_get_clean();
 }
+
+$templatecontext = [
+    // Only the MEXCBT figures come from mod_mexcbt; the counts of activities still show.
+    'nomexcbt' => !data_source::has_mexcbt(),
+    'nocourses' => !$courses,
+    'table' => $tablehtml,
+    'withheld' => $withheld,
+    'min' => $min,
+];
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(get_string('categoryview', 'report_eportal'));
+echo $OUTPUT->render_from_template('report_eportal/category_view', $templatecontext);
 echo $OUTPUT->footer();

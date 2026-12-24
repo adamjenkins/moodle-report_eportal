@@ -28,6 +28,7 @@ $string['allcodes'] = 'All curriculum guideline codes';
 $string['answered'] = 'Answered';
 $string['averagepercent'] = 'Average score';
 $string['backtoclassview'] = 'Back to the class view';
+$string['cachedef_coursesummary'] = 'School view figures per course';
 $string['categoryview'] = 'Learning e-portal: school results';
 $string['classname'] = 'Main class';
 $string['classtype'] = 'Class type';

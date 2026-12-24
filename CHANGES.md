@@ -1,6 +1,6 @@
 # Changes
 
-## 0.1.0 (unreleased, alpha)
+## 0.1.0 (2026-12-24)
 
 - Class view: students × MEXCBT and external tool (LTI) activities, with a
   curriculum guideline code (学習指導要領コード) filter and group support.
@@ -26,3 +26,19 @@
   viewed" event at the participating education level.
 - Question analysis refuses a course module id from another course or of another type
   (unchanged behaviour, now covered by tests).
+- Class view: a curriculum guideline code that contains HTML (from a MEXCBT test selection or a
+  restored backup) is now shown as plain text in the code filter menu. Before, it was inserted
+  into the page as markup.
+- Class view and download: codes that contain a dot, a space or Japanese characters can now be
+  chosen in the code filter. A code the course does not use is ignored instead of hiding every
+  column.
+- Download: in the HTML and PDF formats, student names, class names and activity names are now
+  written as text, so characters such as `<` and `&` no longer turn into markup.
+- School view: each course's figures are kept in a cache (new cache definition "School view
+  figures per course"), so sorting by a figure is much faster in large categories. A course's
+  figures are refreshed when its grades, enrolments, role assignments, activities or MEXCBT
+  results change, and in any case after 10 minutes.
+- The status badge, the correct-rate bar, the question analysis page and the school view are now
+  drawn by templates (`report_eportal/badge`, `progress`, `item_view`, `category_view`), which a
+  theme can override.
+- CI clones the sibling plugins anonymously; the `EPORTAL_CI_TOKEN` secret is no longer used.

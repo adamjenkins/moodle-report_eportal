@@ -31,7 +31,7 @@
     * backurl - link back to the class view, teachers only
     * hasnotices, notices - as in class_view
     * hasrows - bool
-    * rows - array of {name (formatted HTML), url, type, ismexcbt, grade, hasbadge, badge (HTML), date,
+    * rows - array of {name (formatted HTML), url, type, ismexcbt, grade, hasbadge, taken (bool), date,
       hashistory, history: [{date, score}]}
 
     Example context (json):
@@ -50,7 +50,7 @@
                 "ismexcbt": true,
                 "grade": "8.00",
                 "hasbadge": true,
-                "badge": "<span class=\"badge text-bg-success\">受検済み</span>",
+                "taken": true,
                 "date": "2026/10/07 10:30",
                 "hashistory": true,
                 "history": [{"date": "2026/10/07 10:30", "score": "8 / 10"}]
@@ -91,7 +91,7 @@
                         <tr>
                             <th scope="row">{{#url}}<a href="{{url}}">{{{name}}}</a>{{/url}}{{^url}}{{{name}}}{{/url}}</th>
                             <td>{{type}}</td>
-                            <td>{{#hasbadge}}{{{badge}}}{{/hasbadge}}{{^hasbadge}}-{{/hasbadge}}</td>
+                            <td>{{#hasbadge}}{{> report_eportal/badge}}{{/hasbadge}}{{^hasbadge}}-{{/hasbadge}}</td>
                             <td>{{grade}}</td>
                             <td>{{date}}</td>
                             <td>

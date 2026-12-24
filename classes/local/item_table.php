@@ -117,18 +117,15 @@ class item_table extends \core_table\flexible_table {
      * @param stdClass $item from data_source::get_item_analysis()
      */
     public function add_item(stdClass $item): void {
+        global $OUTPUT;
         $codes = $item->codes ? implode(' ', array_map(fn($c) => html_writer::tag('code', s($c)), $item->codes)) : '-';
         if ($item->percent === null) {
             $percent = get_string('notscored', 'report_eportal');
         } else {
-            $percent = format_float($item->percent, 1) . '%';
-            $percent .= html_writer::div(
-                html_writer::div('', 'progress-bar', [
-                    'style' => 'width: ' . (float)$item->percent . '%',
-                ]),
-                'progress report-eportal-bar',
-                ['role' => 'presentation']
-            );
+            $percent = $OUTPUT->render_from_template('report_eportal/progress', [
+                'label' => format_float($item->percent, 1) . '%',
+                'percent' => (float)$item->percent,
+            ]);
         }
         $this->add_data([
             html_writer::span(s($item->label), '', ['title' => $item->objectid]),
